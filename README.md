@@ -4,3 +4,4 @@ Group Members:
 Cherry Angiela Ishizuka  
 Thriastan Jeanne Bosing  
 Liam Cody Sumadsad
+Jan Derrick Josue
