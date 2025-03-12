@@ -1,1 +1,5 @@
 # CP1_Group-8
+
+Group Members:
+Cherry Angiela Ishizuka
+Thriastan Jeanne Bosing
