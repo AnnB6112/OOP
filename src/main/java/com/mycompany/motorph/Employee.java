@@ -11,9 +11,8 @@ package com.mycompany.motorph;
 
 import java.text.DecimalFormat;
 
-// this stores all employee details
-
 public class Employee {
+    // employee details and salary related fields
     private int empNumber;
     private String name;
     private String birthday;
@@ -28,12 +27,19 @@ public class Employee {
     private double phoneAllowance;
     private double clothingAllowance;
     private double[] contributions; // SSS, Philhealth, Pag-ibig, etc.
+    
+    // BIR 2024 Tax Brackets (Monthly)
+    private static final double TAX_FREE = 20833;
+    private static final double[] BRACKETS = {33333, 66667, 166667, 666667};
+    private static final double[] BASE_TAX = {0, 2500, 10833, 40833.33, 200833.33};
+    private static final double[] RATES = {0.20, 0.25, 0.30, 0.32, 0.35};
 
-    // Constructor (this initialize all the details for an employee)
-    public Employee(int empNumber, String name, String birthday, String status, String address, 
-                    String phoneNumber, String position, String supervisor, double hourlyRate, 
-                    double basicSalary, double riceSubsidy, double phoneAllowance, 
-                    double clothingAllowance, double[] contributions) {
+    // constructor to initialize employee object with all necessary details
+    public Employee(int empNumber, String name, String birthday, String status,
+                   String address, String phoneNumber, String position,
+                   String supervisor, double hourlyRate, double basicSalary,
+                   double riceSubsidy, double phoneAllowance,
+                   double clothingAllowance, double[] contributions) {
         this.empNumber = empNumber;
         this.name = name;
         this.birthday = birthday;
@@ -50,7 +56,7 @@ public class Employee {
         this.contributions = contributions;
     }
 
-    // Getter methods to access employee details
+    // Getter methods 
     public int getEmpNumber() { return empNumber; }
     public String getName() { return name; }
     public String getBirthday() { return birthday; }
@@ -65,60 +71,54 @@ public class Employee {
     public double getPhoneAllowance() { return phoneAllowance; }
     public double getClothingAllowance() { return clothingAllowance; }
     public double[] getContributions() { return contributions; }
-
-    // Calculate Gross Salary
-    // Gross Salary = (Hourly Rate * Hours Worked) + Overtime Pay'
-    // Overtime is paid at 1.25 times the hourly rate
-    public double calculateGrossSalary(double hoursWorked, double overtimeHours) {
-        double overtimePay = overtimeHours * this.hourlyRate * 1.25;
-        return (this.hourlyRate * hoursWorked) + overtimePay;
-    }
-
-     // Calculate Deductions (SSS, Philhealth, Pag-ibig)
-    public double calculateDeductions() {
-        return this.contributions[0] + this.contributions[1] + this.contributions[2];
-    }
-
-    // Calculate Tax using tax bands and rates
-   public double calculateTax(double grossSalary) {
-         double tax = 0;
-         double deductions = calculateDeductions();
- 
-         // Tax bands and rates based on taxable income (grossSalary - deductions)
-         if (grossSalary - deductions >= 20833 && grossSalary - deductions < 33333) {
-             tax = (grossSalary - deductions - 20833) * 0.2;
-         } else if (grossSalary - deductions >= 33333 && grossSalary - deductions < 66667) {
-             tax = ((grossSalary - deductions - 33333) * 0.25) + 2500;
-         } else if (grossSalary - deductions >= 66667 && grossSalary - deductions < 166667) {
-             tax = ((grossSalary - deductions - 66667) * 0.3) + 10833;
-         } else if (grossSalary - deductions >= 166667 && grossSalary - deductions < 666667) {
-             tax = ((grossSalary - deductions - 166667) * 0.32) + 40833.33;
-         } else if (grossSalary - deductions >= 666667) {
-             tax = ((grossSalary - deductions - 666667) * 0.35) + 200833.33;
-         }
- 
-         return tax;
-     }
-
-    // Calculate Net Salary
-    public double calculateNetSalary(double hoursWorked, double overtimeHours) {
-        double grossSalary = calculateGrossSalary(hoursWorked, overtimeHours);
-        double deductions = calculateDeductions();
-        double tax = calculateTax(grossSalary);
-
-        double netSalary = grossSalary - deductions - tax;
-
-        if (netSalary < 0) {
-            System.out.println("Warning: Net Salary is negative! Check deductions.");
-            netSalary = 0; // Prevent negative net salary
-        }
-
-        return netSalary;
-    }
     
-    // Print Employee Details
+    // Salary Calculations
+    public double calculateGrossSalary(double hoursWorked, double overtimeHours) {
+        return (hoursWorked * hourlyRate) + (overtimeHours * hourlyRate * 1.25);
+    }
+
+    // calculate total deductions 
+    public double calculateDeductions() {
+        return contributions[0] + contributions[1] + contributions[2]; // Weekly
+    }
+
+    // calculate the tax based on monthly gross salary after deductions
+    public double calculateTax(double weeklyGross) {
+        double monthlyGross = weeklyGross * 4; // this convert weekly gross salary to monthly gross salary
+        double monthlyDeductions = calculateDeductions() * 4; 
+        double taxableIncome = monthlyGross - monthlyDeductions; // substract decutions from gross income
+        double monthlyTax = 0;
+
+        if (taxableIncome > TAX_FREE) {
+            for (int i = 0; i < BRACKETS.length; i++) {
+                if (taxableIncome < BRACKETS[i]) {
+                    // calculate the text based on the bracklet the income falls under
+                    monthlyTax = BASE_TAX[i] + 
+                               (taxableIncome - (i == 0 ? TAX_FREE : BRACKETS[i-1])) * RATES[i];
+                    break;
+                }
+            }
+            // if income exceeds the last bracket, calculate tax for the remaining income
+            if (taxableIncome >= BRACKETS[BRACKETS.length-1]) {
+                monthlyTax = BASE_TAX[BASE_TAX.length-1] + 
+                           (taxableIncome - BRACKETS[BRACKETS.length-1]) * RATES[RATES.length-1];
+            }
+        }
+        return monthlyTax / 4; // return weekly tax
+    }
+
+    public double calculateNetSalary(double hoursWorked, double overtimeHours) {
+        double gross = calculateGrossSalary(hoursWorked, overtimeHours);
+        double tax = calculateTax(gross);
+        double deductions = calculateDeductions();
+        double net = gross - tax - deductions; // final net salary after deductions and tax
+        return net < 0 ? 0 : net; // prevent negative
+    }
+
     public void printEmployeeDetails(double netSalary, double hoursWorked, double overtimeHours) {
         DecimalFormat f = new DecimalFormat("0.00");
+        double grossSalary = calculateGrossSalary(hoursWorked, overtimeHours);
+        double tax = calculateTax(grossSalary);
 
         System.out.println("=====================================");
         System.out.println("          Employee Details");
@@ -143,14 +143,13 @@ public class Employee {
         System.out.println("Basic Salary: " + f.format(basicSalary));
         System.out.println("Hourly Rate: " + f.format(hourlyRate));
         System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
-        System.out.println("Gross Salary: " + f.format(basicSalary + (overtimeHours * hourlyRate * 1.25)));
+        System.out.println("Gross Salary: " + f.format(grossSalary));
         System.out.println("Rice Subsidy: " + f.format(riceSubsidy));
         System.out.println("Phone Allowance: " + f.format(phoneAllowance));
         System.out.println("Clothing Allowance: " + f.format(clothingAllowance));
-        System.out.println("Withholding Tax: " + f.format(0)); // Placeholder for tax
+        System.out.println("Withholding Tax: " + f.format(tax));
         System.out.println("Net Salary: " + f.format(netSalary));
-        System.out.println();
-        System.out.println();
+        System.out.println("\n");
         
         System.out.println("=====================================");
         System.out.println("               Payslip");
@@ -175,8 +174,8 @@ public class Employee {
         System.out.println("Salary Cutoff: 03/01/24 - 03/31/24");
         System.out.println("Basic Salary: " + f.format(basicSalary));
         System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
-        System.out.println("Gross Salary: " + f.format(basicSalary + (overtimeHours * hourlyRate * 1.25)));
-        System.out.println("Withholding Tax: " + f.format(0)); // Placeholder for tax
+        System.out.println("Gross Salary: " + f.format(grossSalary));
+        System.out.println("Withholding Tax: " + f.format(tax));
         System.out.println("Net Salary: " + f.format(netSalary));
     }
 }
