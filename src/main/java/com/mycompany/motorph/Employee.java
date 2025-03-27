@@ -78,27 +78,52 @@ public class Employee {
     }
 
     // calculate total deductions 
-    public double calculateDeductions() {
-        return contributions[0] + contributions[1] + contributions[2]; // Weekly
+    public double calculateSSS() {
+        double monthlySalary = basicSalary;
+        if (monthlySalary < 3250) return 135.0 / 4; // Weekly
+        if (monthlySalary <= 24750) {
+            // Linear progression between brackets
+            double lowerBound = 3250;
+            for (int i = 0; i < 22; i++) {
+                double upperBound = 3250 + (i+1)*500;
+                if (monthlySalary <= upperBound) {
+                    return (135 + i*22.5) / 4; // Weekly
+                }
+            }
+        }
+        return 1125.0 / 4; // Max weekly contribution
     }
 
-    // calculate the tax based on monthly gross salary after deductions
+    public double calculatePhilhealth() {
+        double monthlyPremium = Math.min(Math.max(basicSalary * 0.03, 300), 1800);
+        return (monthlyPremium / 2) / 4; // Employee share only, weekly
+    }
+
+    public double calculatePagibig() {
+        double monthlySalary = basicSalary;
+        double rate = (monthlySalary > 1500) ? 0.02 : 0.01;
+        return Math.min(monthlySalary * rate, 100) / 4; // Weekly
+    }
+
+    public double calculateDeductions() {
+        return calculateSSS() + calculatePhilhealth() + calculatePagibig();
+    }
+
+    // Tax calculation
     public double calculateTax(double weeklyGross) {
-        double monthlyGross = weeklyGross * 4; // this convert weekly gross salary to monthly gross salary
-        double monthlyDeductions = calculateDeductions() * 4; 
-        double taxableIncome = monthlyGross - monthlyDeductions; // substract decutions from gross income
+        double monthlyGross = weeklyGross * 4;
+        double monthlyDeductions = (calculateSSS() + calculatePhilhealth() + calculatePagibig()) * 4;
+        double taxableIncome = monthlyGross - monthlyDeductions;
         double monthlyTax = 0;
 
         if (taxableIncome > TAX_FREE) {
             for (int i = 0; i < BRACKETS.length; i++) {
                 if (taxableIncome < BRACKETS[i]) {
-                    // calculate the text based on the bracklet the income falls under
                     monthlyTax = BASE_TAX[i] + 
-                               (taxableIncome - (i == 0 ? TAX_FREE : BRACKETS[i-1])) * RATES[i];
+                                 (taxableIncome - (i == 0 ? TAX_FREE : BRACKETS[i-1])) * RATES[i];
                     break;
                 }
             }
-            // if income exceeds the last bracket, calculate tax for the remaining income
             if (taxableIncome >= BRACKETS[BRACKETS.length-1]) {
                 monthlyTax = BASE_TAX[BASE_TAX.length-1] + 
                            (taxableIncome - BRACKETS[BRACKETS.length-1]) * RATES[RATES.length-1];
@@ -106,13 +131,13 @@ public class Employee {
         }
         return monthlyTax / 4; // return weekly tax
     }
-
+    
     public double calculateNetSalary(double hoursWorked, double overtimeHours) {
         double gross = calculateGrossSalary(hoursWorked, overtimeHours);
         double tax = calculateTax(gross);
         double deductions = calculateDeductions();
-        double net = gross - tax - deductions; // final net salary after deductions and tax
-        return net < 0 ? 0 : net; // prevent negative
+        double net = gross - tax - deductions;
+        return net < 0 ? 0 : net;
     }
 
     public void printEmployeeDetails(double netSalary, double hoursWorked, double overtimeHours) {
