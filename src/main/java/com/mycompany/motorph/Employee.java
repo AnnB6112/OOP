@@ -130,27 +130,27 @@ public class Employee {
     }
 
     // Tax calculation
-    public double calculateTax(double weeklyGross) {
-        double monthlyGross = weeklyGross * 4;
-        double monthlyDeductions = (calculateSSS() + calculatePhilhealth() + calculatePagibig()) * 2; // semi monthly to monthly
-        double taxableIncome = monthlyGross - monthlyDeductions;
-        double monthlyTax = 0;
+    public double calculateTax(double monthlyGross) {
+    double monthlyDeductions = calculateDeductions();  // already calculated
+    double taxableIncome = monthlyGross - monthlyDeductions;
+    double monthlyTax = 0;
 
-        if (taxableIncome > TAX_FREE) {
-            for (int i = 0; i < BRACKETS.length; i++) {
-                if (taxableIncome < BRACKETS[i]) {
-                    monthlyTax = BASE_TAX[i] + 
-                                 (taxableIncome - (i == 0 ? TAX_FREE : BRACKETS[i-1])) * RATES[i];
-                    break;
-                }
-            }
-            if (taxableIncome >= BRACKETS[BRACKETS.length-1]) {
-                monthlyTax = BASE_TAX[BASE_TAX.length-1] + 
-                           (taxableIncome - BRACKETS[BRACKETS.length-1]) * RATES[RATES.length-1];
+    if (taxableIncome > TAX_FREE) {
+        for (int i = 0; i < BRACKETS.length; i++) {
+            if (taxableIncome < BRACKETS[i]) {
+                monthlyTax = BASE_TAX[i] + 
+                              (taxableIncome - (i == 0 ? TAX_FREE : BRACKETS[i-1])) * RATES[i];
+                break;
             }
         }
-        return monthlyTax / 4; // return weekly tax
+        if (taxableIncome >= BRACKETS[BRACKETS.length-1]) {
+            monthlyTax = BASE_TAX[BASE_TAX.length-1] + 
+                        (taxableIncome - BRACKETS[BRACKETS.length-1]) * RATES[RATES.length-1];
+        }
     }
+    return monthlyTax / 4; // Weekly tax based on the calculated monthly tax
+}
+
     
     public double calculateNetSalary(double hoursWorked, double overtimeHours) {
         double gross = calculateGrossSalary(hoursWorked, overtimeHours);
@@ -188,7 +188,7 @@ public class Employee {
         System.out.println("Basic Salary: " + f.format(basicSalary));
         System.out.println("Hourly Rate: " + f.format(hourlyRate));
         System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
-        System.out.println("Gross Salary: " + f.format(grossSalary));
+        System.out.println("Gross Salary: " + f.format(grossSalary)); // already includes overtime
         System.out.println("Rice Subsidy: " + f.format(riceSubsidy));
         System.out.println("Phone Allowance: " + f.format(phoneAllowance));
         System.out.println("Clothing Allowance: " + f.format(clothingAllowance));
@@ -220,7 +220,7 @@ public class Employee {
         System.out.println("Pay Period: " + getCurrentPayPeriod());
         System.out.println("Basic Salary: " + f.format(basicSalary));
         System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
-        System.out.println("Gross Salary: " + f.format(grossSalary));
+        System.out.println("Gross Salary: " + f.format(grossSalary)); // already includes obertime
         System.out.println("Withholding Tax: " + f.format(tax));
         System.out.println("Net Salary: " + f.format(netSalary));
     }
