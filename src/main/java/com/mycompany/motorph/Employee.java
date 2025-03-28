@@ -72,6 +72,18 @@ public class Employee {
     public double getClothingAllowance() { return clothingAllowance; }
     public double[] getContributions() { return contributions; }
     
+    
+    private String getCurrentPayPeriod() {
+    java.time.LocalDate today = java.time.LocalDate.now();
+    int year = today.getYear();
+    int month = today.getMonthValue();
+    
+    return (today.getDayOfMonth() <= 15) 
+        ? String.format("%02d/01/%02d - %02d/15/%02d", month, year % 100, month, year % 100)
+        : String.format("%02d/16/%02d - %02d/%02d/%02d", 
+            month, year % 100, month, today.lengthOfMonth(), year % 100);
+}
+    
     // Salary Calculations
     public double calculateGrossSalary(double hoursWorked, double overtimeHours) {
         return (hoursWorked * hourlyRate) + (overtimeHours * hourlyRate * 1.25);
@@ -80,33 +92,34 @@ public class Employee {
     // calculate total deductions 
     public double calculateSSS() {
     double monthlySalary = basicSalary;
-    if (monthlySalary < 3250) return 135.0 / 4;
-    if (monthlySalary <= 24750) {
-        // Linear progression between brackets
-        double lowerBound = 3250;
-        for (int i = 0; i < 22; i++) {
-            double upperBound = 3250 + (i+1)*500;
-            if (monthlySalary <= upperBound) {
-                return (135 + i*22.5) / 4; // Weekly
-            }
+    if (monthlySalary < 3250) return 135.0; // Monthly contribution for lower bound
+    if (monthlySalary > 24750) return 1125.0; // Max monthly
+    
+    double lowerBound = 3250;
+    for (int i = 0; i < 40; i++) {
+        double upperBound = lowerBound + 500;
+        if (monthlySalary <= upperBound) {
+            return (135 + (i * 22.5)); // monthly contribution
         }
+        lowerBound = upperBound;
     }
-    return 1125.0 / 4; // Max weekly contribution
+    return 0;
 }
 
     public double calculatePhilhealth() {
     double premium = basicSalary * 0.03;
     premium = Math.max(premium, 300);  // Minimum
     premium = Math.min(premium, 1800); // Maximum
-    return (premium / 2) / 4;  // Employee share only, weekly
+    return premium;
 }
 
     public double calculatePagibig() {
-    double contribution = (basicSalary > 1500) ? 
+    // Calculate monthly contribution (2% for salary > 1,500)
+    double monthlyContribution = (basicSalary > 1500) ? 
         basicSalary * 0.02 : 
         basicSalary * 0.01;
-    contribution = Math.min(contribution, 100);
-    return contribution / 4;  // Weekly
+    monthlyContribution = Math.min(monthlyContribution, 100);
+    return monthlyContribution; 
 }
 
     // Method to calculate total deductions (SSS + Philhealth + Pagibig)
@@ -117,7 +130,7 @@ public class Employee {
     // Tax calculation
     public double calculateTax(double weeklyGross) {
         double monthlyGross = weeklyGross * 4;
-        double monthlyDeductions = (calculateSSS() + calculatePhilhealth() + calculatePagibig()) * 4;
+        double monthlyDeductions = (calculateSSS() + calculatePhilhealth() + calculatePagibig()) * 2; // semi monthly to monthly
         double taxableIncome = monthlyGross - monthlyDeductions;
         double monthlyTax = 0;
 
@@ -202,6 +215,7 @@ public class Employee {
         System.out.println("               Salary");
         System.out.println("=====================================");
         System.out.println("Salary Cutoff: 03/01/24 - 03/31/24");
+        System.out.println("Pay Period: " + getCurrentPayPeriod());
         System.out.println("Basic Salary: " + f.format(basicSalary));
         System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
         System.out.println("Gross Salary: " + f.format(grossSalary));
