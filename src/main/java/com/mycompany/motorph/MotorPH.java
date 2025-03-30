@@ -122,17 +122,41 @@ public class MotorPH {
             .findFirst()
             .orElse(null);
     }
+    
+    private static double calculateLateDeduction(Employee emp, double totalHoursLate) {
+         // Calculate the deduction (Hourly Rate * Total Hours Late)
+         return emp.getHourlyRate() * totalHoursLate;
+     }
 
     private static void processEmployeePayroll(Employee emp, Scanner scanner) {
-        System.out.print("Enter regular hours worked this week: ");
-        double regularHours = scanner.nextDouble();
-        
-        System.out.print("Enter overtime hours worked this week: ");
-        double overtimeHours = scanner.nextDouble();
+    System.out.print("Enter regular hours worked this week: ");
+    double regularHours = scanner.nextDouble();
+    
+    System.out.print("Enter overtime hours worked this week: ");
+    double overtimeHours = scanner.nextDouble();
 
-        double netSalary = emp.calculateNetSalary(regularHours, overtimeHours);
-        emp.printEmployeeDetails(netSalary, regularHours, overtimeHours);
-    }
+    System.out.print("Enter total time late this week (in hours, e.g., 4.25 for 4 hours and 25 minutes): ");
+    double totalHoursLate = scanner.nextDouble();
+
+    // Calculate late deduction
+    double lateDeduction = calculateLateDeduction(emp, totalHoursLate);
+
+    // Calculate gross salary (before taxable income)
+    double grossSalary = emp.calculateGrossSalary(regularHours, overtimeHours);
+
+    // Subtract late deduction from gross salary
+    double adjustedSalary = grossSalary - lateDeduction;
+
+    // Calculate taxable income based on adjusted salary
+    double taxableIncome = emp.calculateTax(adjustedSalary);
+
+    // Calculate net salary (after taxable income and late deduction)
+    double netSalary = adjustedSalary - taxableIncome;
+
+    // Print employee details and deductions
+    emp.printEmployeeDetails(netSalary, regularHours, overtimeHours);
+    System.out.println("Late Deduction: " + df.format(lateDeduction));
+}
 
     // Hardcoded employee data used as a fallback in case of CSV load failure.
     private static List<Employee> getHardcodedEmployees() {
