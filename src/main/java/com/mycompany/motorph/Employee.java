@@ -28,20 +28,15 @@ public class Employee {
     private double riceSubsidy;
     private double phoneAllowance;
     private double clothingAllowance;
-    private double[] contributions; // SSS, Philhealth, Pag-ibig, etc.
+    //private double[] contributions; // SSS, Philhealth, Pag-ibig, etc.
     
-    // BIR 2024 Tax Brackets (Monthly)
-    private static final double TAX_FREE = 20833;
-    private static final double[] BRACKETS = {33333, 66667, 166667, 666667};
-    private static final double[] BASE_TAX = {0, 2500, 10833, 40833.33, 200833.33};
-    private static final double[] RATES = {0.20, 0.25, 0.30, 0.32, 0.35};
 
     // constructor to initialize employee object with all necessary details
     public Employee(int empNumber, String name, String birthday, String status,
                String address, String phoneNumber, String position,
                String supervisor, double hourlyRate, double basicSalary,
                double riceSubsidy, double phoneAllowance,
-               double clothingAllowance) {  // Removed contributions parameter
+               double clothingAllowance) {
         this.empNumber = empNumber;
         this.name = name;
         this.birthday = birthday;
@@ -55,7 +50,7 @@ public class Employee {
         this.riceSubsidy = riceSubsidy;
         this.phoneAllowance = phoneAllowance;
         this.clothingAllowance = clothingAllowance;
-        this.contributions = contributions;
+        //this.contributions = contributions;
     }
 
     // Getter methods 
@@ -72,7 +67,7 @@ public class Employee {
     public double getRiceSubsidy() { return riceSubsidy; }
     public double getPhoneAllowance() { return phoneAllowance; }
     public double getClothingAllowance() { return clothingAllowance; }
-    public double[] getContributions() { return contributions; }
+    //public double[] getContributions() { return contributions; }
     
     
     private String getCurrentPayPeriod() {
@@ -109,10 +104,10 @@ public class Employee {
 }
 
     public double calculatePhilhealth() {
-    double premium = basicSalary * 0.03;
-    premium = Math.max(premium, 300);  // Minimum
-    premium = Math.min(premium, 1800); // Maximum
-    return premium;
+    double premium = basicSalary * 0.03; // Full premium (3%)
+    premium = Math.max(premium, 300); // Minimum premium (300)
+    premium = Math.min(premium, 1800); // Maximum premium (1,800)
+    return premium / 2; // Employee pays 50%
 }
 
     public double calculatePagibig() {
@@ -130,98 +125,116 @@ public class Employee {
     }
 
     // Tax calculation
-    public double calculateTax(double monthlyGross) {
-    double monthlyDeductions = calculateDeductions();  // already calculated
-    double taxableIncome = monthlyGross - monthlyDeductions;
-    double monthlyTax = 0;
+    private static final double TAX_FREE = 20833;
+    private static final double[] BRACKETS = {33333, 66667, 166667, 666667};
+    private static final double[] BASE_TAX = {0, 2500, 10833, 40833.33, 200833.33};
+    private static final double[] RATES = {0.20, 0.25, 0.30, 0.32, 0.35};
 
-    if (taxableIncome > TAX_FREE) {
-        for (int i = 0; i < BRACKETS.length; i++) {
-            if (taxableIncome < BRACKETS[i]) {
-                monthlyTax = BASE_TAX[i] + 
-                              (taxableIncome - (i == 0 ? TAX_FREE : BRACKETS[i-1])) * RATES[i];
-                break;
+    public double calculateTax(double monthlyGross) {
+        double monthlyDeductions = calculateDeductions();
+        double taxableIncome = monthlyGross - monthlyDeductions;
+        double monthlyTax = 0;
+
+        if (taxableIncome > TAX_FREE) {
+            if (taxableIncome <= 33333) {
+                monthlyTax = (taxableIncome - TAX_FREE) * 0.20;
+            } 
+            else if (taxableIncome <= 66667) {
+                monthlyTax = 2500 + (taxableIncome - 33333) * 0.25;
+            } 
+            else if (taxableIncome <= 166667) {
+                monthlyTax = 10833 + (taxableIncome - 66667) * 0.30;
+            } 
+            else if (taxableIncome <= 666667) {
+                monthlyTax = 40833.33 + (taxableIncome - 166667) * 0.32;
+            } 
+            else {
+                monthlyTax = 200833.33 + (taxableIncome - 666667) * 0.35;
             }
         }
-        if (taxableIncome >= BRACKETS[BRACKETS.length-1]) {
-            monthlyTax = BASE_TAX[BASE_TAX.length-1] + 
-                        (taxableIncome - BRACKETS[BRACKETS.length-1]) * RATES[RATES.length-1];
+        return monthlyTax / 4; // For weekly tax
+    }
+
+            public double calculateNetSalary(double hoursWorked, double overtimeHours) {
+                double gross = calculateGrossSalary(hoursWorked, overtimeHours);
+                double tax = calculateTax(gross);
+                double deductions = calculateDeductions();
+                double net = gross - tax - deductions;
+                return net < 0 ? 0 : net;
+            }
+
+                public void printEmployeeDetails() {
+            DecimalFormat df = new DecimalFormat("#,##0.00");
+            System.out.println("\n=====================================");
+            System.out.println("          EMPLOYEE INFORMATION");
+            System.out.println("=====================================");
+            System.out.println("Name: " + this.name);
+            System.out.println("Birthday: " + this.birthday);
+            System.out.println("Address: " + this.address);
+            System.out.println("Phone: " + this.phoneNumber);
+            System.out.println("Status: " + this.status);
+            System.out.println("Position: " + this.position);
+            System.out.println("Supervisor: " + this.supervisor);
+            System.out.println("=====================================");
+
+            System.out.println("\n=====================================");
+            System.out.println("          SALARY & ALLOWANCES");
+            System.out.println("=====================================");
+            System.out.println("Basic Salary: " + df.format(this.basicSalary));
+            System.out.println("Monthly Gross Salary: " + df.format(this.basicSalary + this.riceSubsidy + this.phoneAllowance + this.clothingAllowance) + 
+            " (Basic Salary + Allowances)");
+            System.out.println("Hourly Rate: " + df.format(this.hourlyRate));
+            System.out.println("Rice Subsidy: " + df.format(this.riceSubsidy));
+            System.out.println("Phone Allowance: " + df.format(this.phoneAllowance));
+            System.out.println("Clothing Allowance: " + df.format(this.clothingAllowance));
+            System.out.println("=====================================");
         }
-    }
-    return monthlyTax / 4; // Weekly tax based on the calculated monthly tax
-}
 
-    
-    public double calculateNetSalary(double hoursWorked, double overtimeHours) {
-        double gross = calculateGrossSalary(hoursWorked, overtimeHours);
-        double tax = calculateTax(gross);
-        double deductions = calculateDeductions();
-        double net = gross - tax - deductions;
-        return net < 0 ? 0 : net;
-    }
+                public void printPayrollSummary(int weekNumber, double regularHours, 
+                              double overtimeHours, double lateMinutes) {
+        DecimalFormat df = new DecimalFormat("#,##0.00");
+        double monthlyGross = basicSalary + riceSubsidy + phoneAllowance + clothingAllowance;
+        double weeklyGross = calculateGrossSalary(regularHours, overtimeHours);
+        double weeklyTax = calculateTax(monthlyGross) / 4;
+        double weeklyDeductions = (weekNumber == 4) ? calculateDeductions() / 4 : 0;
+        double lateDeduction = Math.max(0, lateMinutes - 10) * hourlyRate / 60;
+        double netPay = weeklyGross - weeklyTax - weeklyDeductions - lateDeduction;
 
-    public void printEmployeeDetails(double netSalary, double hoursWorked, double overtimeHours) {
-        DecimalFormat f = new DecimalFormat("0.00");
-        double grossSalary = calculateGrossSalary(hoursWorked, overtimeHours);
-        double tax = calculateTax(grossSalary);
-
+        System.out.println("\n=====================================");
+        System.out.println("          PAYROLL SUMMARY (Week " + weekNumber + ")");
         System.out.println("=====================================");
-        System.out.println("          Employee Details");
-        System.out.println("=====================================");
-        System.out.println("Employee Number: " + empNumber);
-        System.out.println("Employee Name: " + name);
-        System.out.println("Birthday: " + birthday);
-        System.out.println("Status: " + status);
-        System.out.println("Address: " + address);
-        System.out.println("Phone Number: " + phoneNumber);
-        System.out.println("Position: " + position);
-        System.out.println("Supervisor: " + supervisor);
-        System.out.println("=====================================");
-        System.out.println("           Contribution");
-        System.out.println("=====================================");
-        System.out.println("SSS: " + f.format(calculateSSS()));
-        System.out.println("Pagibig: " + f.format(calculatePagibig()));
-        System.out.println("Philhealth: " + f.format(calculatePhilhealth()));
-        System.out.println("=====================================");
-        System.out.println("          Salary Details");
-        System.out.println("=====================================");
-        System.out.println("Basic Salary: " + f.format(basicSalary));
-        System.out.println("Hourly Rate: " + f.format(hourlyRate));
-        System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
-        System.out.println("Gross Salary: " + f.format(grossSalary)); // already includes overtime
-        System.out.println("Rice Subsidy: " + f.format(riceSubsidy));
-        System.out.println("Phone Allowance: " + f.format(phoneAllowance));
-        System.out.println("Clothing Allowance: " + f.format(clothingAllowance));
-        System.out.println("Withholding Tax: " + f.format(tax));
-        System.out.println("Net Salary: " + f.format(netSalary));
-        System.out.println("\n");
-        
-        System.out.println("=====================================");
-        System.out.println("               Payslip");
-        System.out.println("=====================================");
-        System.out.println("Employee Name: " + name);
-        System.out.println("Position: " + position);
-        System.out.println("=====================================");
-        System.out.println("             Contribution");
-        System.out.println("=====================================");
-        System.out.println("SSS: " + f.format(calculateSSS()));
-        System.out.println("Pagibig: " + f.format(calculatePagibig()));
-        System.out.println("Philhealth: " + f.format(calculatePhilhealth()));
-        System.out.println("=====================================");
-        System.out.println("               Benefits");
-        System.out.println("=====================================");
-        System.out.println("Rice Subsidy: " + f.format(riceSubsidy));
-        System.out.println("Phone Allowance: " + f.format(phoneAllowance));
-        System.out.println("Clothing Allowance: " + f.format(clothingAllowance));
-        System.out.println("=====================================");
-        System.out.println("               Salary");
-        System.out.println("=====================================");
-        System.out.println("Salary Cutoff: 03/01/24 - 03/31/24");
         System.out.println("Pay Period: " + getCurrentPayPeriod());
-        System.out.println("Basic Salary: " + f.format(basicSalary));
-        System.out.println("Overtime Pay: " + f.format(overtimeHours * hourlyRate * 1.25));
-        System.out.println("Gross Salary: " + f.format(grossSalary)); // already includes obertime
-        System.out.println("Withholding Tax: " + f.format(tax));
-        System.out.println("Net Salary: " + f.format(netSalary));
+
+        // Allowance Display
+        System.out.println("-------------------------------------");
+        System.out.println("ALLOWANCES (Weekly):");
+        System.out.println("  Rice Subsidy: " + df.format(riceSubsidy / 4));
+        System.out.println("  Phone Allowance: " + df.format(phoneAllowance / 4));
+        System.out.println("  Clothing Allowance: " + df.format(clothingAllowance / 4));
+        System.out.println("-------------------------------------");
+
+        // Payroll calculations
+        System.out.println("WEEKLY CALCULATION:");
+        System.out.println("  Regular Hours: " + regularHours + " @ " + df.format(hourlyRate) + "/hr");
+        System.out.println("  Overtime Hours: " + overtimeHours + " @ " + df.format(hourlyRate * 1.25) + "/hr");
+        System.out.println("  Late Minutes: " + lateMinutes + " (after 10min grace)");
+        System.out.println("  -------------------------------------");
+        System.out.println("  Weekly Gross Pay: " + df.format(weeklyGross));
+        System.out.println("-------------------------------------");
+
+        // Deductions 
+        System.out.println("DEDUCTIONS:");
+        System.out.println("  Tax: " + df.format(weeklyTax));
+        if (weekNumber == 4) {
+            System.out.println("  SSS: " + df.format(calculateSSS() / 4));
+            System.out.println("  PhilHealth: " + df.format(calculatePhilhealth() / 4));
+            System.out.println("  Pag-IBIG: " + df.format(calculatePagibig() / 4));
+        }
+        System.out.println("  Late Deduction: " + df.format(lateDeduction));
+        System.out.println("  -------------------------------------");
+        System.out.println("  Total Deductions: " + df.format(weeklyTax + weeklyDeductions + lateDeduction));
+        System.out.println("-------------------------------------");
+        System.out.println("NET PAY: " + df.format(netPay));
+        System.out.println("=====================================");
     }
 }

@@ -13,49 +13,86 @@ package com.mycompany.motorph;
 import java.io.*;
 import java.util.*;
 import java.text.DecimalFormat;
+import java.time.LocalDate;
 
 public class MotorPH {
 
-    // path to the csv file containing employee data
+    // Path to the csv file containing employee data (inside the resources folder)
     private static final String CSV_FILE_PATH = "/motorph_employee_data.csv";
-    // the number of expected fields in the CSV
+    // The number of expected fields in the CSV
     private static final int EXPECTED_FIELDS = 19;
     private static final DecimalFormat df = new DecimalFormat("0.00");
 
+    // Attendance file path (inside the resources folder)
+    private static final String ATTENDANCE_FILE_PATH = "/motorph_attendance_records.csv";
+
     public static void main(String[] args) {
-        // load employees from file or fallback to the hardcoded data
         List<Employee> employees = loadEmployees();
         Scanner scanner = new Scanner(System.in);
 
-        System.out.print("Enter employee number: ");
-        int empNumber = scanner.nextInt();
-
-        Employee selected = findEmployee(employees, empNumber);
-        if (selected != null) {
-            processEmployeePayroll(selected, scanner);
-        } else {
-            System.out.println("Employee not found.");
+        // Strict employee validation (ID + name)
+        Employee selected = validateEmployee(employees, scanner);
+        if (selected == null) {
+            System.out.println("Validation failed. Exiting.");
+            scanner.close();
+            return;
         }
+
+        // Load attendance and process payroll (your existing logic)
+        AttendanceCalculator calculator = new AttendanceCalculator();
+        try {
+            calculator.loadAttendanceData(ATTENDANCE_FILE_PATH);
+        } catch (IOException e) {
+            System.err.println("Error loading attendance data: " + e.getMessage());
+        }
+
+        LocalDate now = LocalDate.now();
+        AttendanceCalculator.AttendanceReport report = calculator.generateReport(
+            selected.getEmpNumber(), 
+            now.getYear(), 
+            now.getMonthValue()
+        );
+
+        processEmployeePayroll(selected, scanner, report);
         scanner.close();
     }
 
-    private static List<Employee> loadEmployees() {
-    try {
-        // Try fetching from CSV first
-        System.out.println("Loading employee data from CSV file...");
-        return loadEmployeesFromCSV();
-    } catch (Exception e) {
-        // If loading from CSV fails, load from hardcoded data
-        System.out.println("Error loading CSV. Using backup employee data.");
-        return getHardcodedEmployees();
-    }
-}
+    private static Employee validateEmployee(List<Employee> employees, Scanner scanner) {
+        int attempts = 0;
+        while (attempts < 3) {
+            System.out.print("Enter Employee Number: ");
+            String inputId = scanner.nextLine().trim();
+            
+            System.out.print("Enter Employee Name: ");
+            String inputName = scanner.nextLine().trim();
 
-    // this loads employee data from the CSV file. Each line represents an employee's details
+            try {
+                Employee employee = findEmployee(employees, Integer.parseInt(inputId));
+                if (employee != null && employee.getName().equalsIgnoreCase(inputName)) {
+                    return employee;
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid employee number format.");
+            }
+            
+            System.out.println("Error: ID/Name mismatch. Attempts left: " + (2 - attempts));
+            attempts++;
+        }
+        return null;
+    }
+
+    private static List<Employee> loadEmployees() {
+        try {
+            return loadEmployeesFromCSV();
+        } catch (Exception e) {
+            System.err.println("Error loading CSV. Using backup data.");
+            return getHardcodedEmployees();
+        }
+    }
+
     private static List<Employee> loadEmployeesFromCSV() throws IOException {
         List<Employee> employees = new ArrayList<>();
         
-        // try to read the CSV file and parse each employee record
         try (InputStream is = MotorPH.class.getResourceAsStream(CSV_FILE_PATH);
              BufferedReader br = new BufferedReader(new InputStreamReader(is))) {
             
@@ -65,7 +102,6 @@ public class MotorPH {
                 String[] data = parseCSVLine(line);
                 if (data.length == EXPECTED_FIELDS) {
                     try {
-                        // create employee object from the parsed data
                         employees.add(createEmployeeFromCSV(data));
                     } catch (NumberFormatException e) {
                         System.err.println("Skipping invalid record: " + line);
@@ -76,7 +112,6 @@ public class MotorPH {
         return employees;
     }
 
-    // this parses a single line of the CSV into an array of fields, handling commas within quotes
     private static String[] parseCSVLine(String line) {
         return line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
     }
@@ -91,22 +126,19 @@ public class MotorPH {
         String position = data[11].trim();
         String supervisor = data[12].trim();
         
-        // parse salary and allowances
         double basicSalary = parseDouble(data[13].trim());
         double hourlyRate = parseDouble(data[18].trim());
         double riceSubsidy = parseDouble(data[14].trim());
         double phoneAllowance = parseDouble(data[15].trim());
         double clothingAllowance = parseDouble(data[16].trim());
 
-        // this returns a newly created employee object
         return new Employee(
-            empNumber, name, birthday, status,
-            address, phone, position, supervisor,
-            hourlyRate, basicSalary,
-            riceSubsidy, phoneAllowance, clothingAllowance
-            // Removed contributions array
-        );
-    }
+        empNumber, name, birthday, status,
+        address, phone, position, supervisor,
+        hourlyRate, basicSalary,
+        riceSubsidy, phoneAllowance, clothingAllowance
+    );
+}
 
     private static double parseDouble(String value) {
         try {
@@ -123,6 +155,7 @@ public class MotorPH {
             .orElse(null);
     }
     
+<<<<<<< Updated upstream
     private static double calculateLateDeduction(Employee emp, double totalHoursLate) {
          // Calculate the deduction (Hourly Rate * Total Hours Late)
          return emp.getHourlyRate() * totalHoursLate;
@@ -156,12 +189,49 @@ public class MotorPH {
     // Print employee details and deductions
     emp.printEmployeeDetails(netSalary, regularHours, overtimeHours);
     System.out.println("Late Deduction: " + df.format(lateDeduction));
+=======
+    private static double calculateLateDeduction(Employee emp, double lateMinutes) {
+    // Apply 10-minute grace period
+    lateMinutes = Math.max(0, lateMinutes - 10);
+    return emp.getHourlyRate() * (lateMinutes / 60.0);
+}
+
+            private static void processEmployeePayroll(Employee emp, Scanner scanner, 
+                                        AttendanceCalculator.AttendanceReport report) {
+        // Print employee details once
+        emp.printEmployeeDetails();
+
+        System.out.println("\n--- Attendance Summary ---");
+        if (report != null) {
+            System.out.println(report);
+        } else {
+            System.out.println("No attendance data available");
+        }
+
+        System.out.print("\nEnter week number (1-4): ");
+        int weekNumber = scanner.nextInt();
+
+        double regularHours = report != null ? report.getTotalWorkedHours() / 4 : 40;
+        double overtimeHours = report != null ? report.getOvertimeHours() / 4 : 0;
+        double lateMinutes = report != null ? report.getLateHours() * 60 / 4 : 0;
+
+        // Print payroll summary
+        emp.printPayrollSummary(weekNumber, regularHours, overtimeHours, lateMinutes);
+        if (weekNumber == 4) {
+        DecimalFormat df = new DecimalFormat("#,##0.00");
+        System.out.println("\nNote: Tax shown is 1/4 of the monthly tax calculation");
+        System.out.println("Monthly Tax would be: " + df.format(emp.calculateTax(
+            emp.getBasicSalary() + emp.getRiceSubsidy() + 
+            emp.getPhoneAllowance() + emp.getClothingAllowance()
+        )));
+    }
+>>>>>>> Stashed changes
 }
 
     // Hardcoded employee data used as a fallback in case of CSV load failure.
     private static List<Employee> getHardcodedEmployees() {
-    List<Employee> employees = new ArrayList<>();
-    
+        List<Employee> employees = new ArrayList<>();
+        
         employees.add(new Employee(1, "Manuel III Garcia", "1983-10-11", "Regular", 
             "Valero Carpark Building Valero Street 1227, Makati City", "966-860-270", 
             "Chief Executive Officer", "N/A", 535.71, 90000, 1500, 2000, 1000));

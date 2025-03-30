@@ -1,2 +1,6 @@
 com\mycompany\motorph\MotorPH.class
+com\mycompany\motorph\AttendanceCalculator$AttendanceReport.class
+com\mycompany\motorph\AttendanceCalculator.class
 com\mycompany\motorph\Employee.class
+com\mycompany\motorph\AttendanceCalculator$AttendanceRecord.class
+com\mycompany\motorph\AttendanceCalculator$EmployeeAttendance.class
