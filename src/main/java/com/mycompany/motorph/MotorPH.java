@@ -29,53 +29,67 @@ public class MotorPH {
     public static void main(String[] args) {
         List<Employee> employees = loadEmployees();
         Scanner scanner = new Scanner(System.in);
+        
+        boolean exitProgram = false;
+        
+        while (!exitProgram) {
+            // Strict employee validation (ID + name)
+            Employee selected = validateEmployee(employees, scanner);
+            if (selected == null) {
+                System.out.println("Validation failed. Exiting.");
+                break;
+            }
 
-        // Strict employee validation (ID + name)
-        Employee selected = validateEmployee(employees, scanner);
-        if (selected == null) {
-            System.out.println("Validation failed. Exiting.");
-            scanner.close();
-            return;
+            // Load attendance and process payroll
+            AttendanceCalculator calculator = new AttendanceCalculator();
+            try {
+                calculator.loadAttendanceData(ATTENDANCE_FILE_PATH);
+            } catch (IOException e) {
+                System.err.println("Error loading attendance data: " + e.getMessage());
+            }
+
+            LocalDate now = LocalDate.now();
+            AttendanceCalculator.AttendanceReport report = calculator.generateReport(
+                selected.getEmpNumber(), 
+                now.getYear(), 
+                now.getMonthValue()
+            );
+
+            boolean backToEmployeeSelection = processEmployeePayroll(selected, scanner, report);
+            if (!backToEmployeeSelection) {
+                exitProgram = true; // User chose to exit
+            }
         }
-
-        // Load attendance and process payroll (your existing logic)
-        AttendanceCalculator calculator = new AttendanceCalculator();
-        try {
-            calculator.loadAttendanceData(ATTENDANCE_FILE_PATH);
-        } catch (IOException e) {
-            System.err.println("Error loading attendance data: " + e.getMessage());
-        }
-
-        LocalDate now = LocalDate.now();
-        AttendanceCalculator.AttendanceReport report = calculator.generateReport(
-            selected.getEmpNumber(), 
-            now.getYear(), 
-            now.getMonthValue()
-        );
-
-        processEmployeePayroll(selected, scanner, report);
+        
         scanner.close();
+        System.out.println("Program terminated.");
     }
 
     private static Employee validateEmployee(List<Employee> employees, Scanner scanner) {
         int attempts = 0;
         while (attempts < 3) {
-            System.out.print("Enter Employee Number: ");
+            System.out.print("Enter Employee Number (or 'X' to exit): ");
             String inputId = scanner.nextLine().trim();
             
+            if (inputId.equalsIgnoreCase("X")) {
+                return null;
+            }
+
             System.out.print("Enter Employee Name: ");
             String inputName = scanner.nextLine().trim();
 
             try {
-                Employee employee = findEmployee(employees, Integer.parseInt(inputId));
+                int empId = Integer.parseInt(inputId);
+                Employee employee = findEmployee(employees, empId);
                 if (employee != null && employee.getName().equalsIgnoreCase(inputName)) {
                     return employee;
                 }
+                System.out.println("Error: ID/Name mismatch.");
             } catch (NumberFormatException e) {
-                System.err.println("Invalid employee number format.");
+                System.err.println("Invalid employee number format. Please enter numbers only.");
             }
             
-            System.out.println("Error: ID/Name mismatch. Attempts left: " + (2 - attempts));
+            System.out.println("Attempts left: " + (2 - attempts));
             attempts++;
         }
         return null;
@@ -133,12 +147,12 @@ public class MotorPH {
         double clothingAllowance = parseDouble(data[16].trim());
 
         return new Employee(
-        empNumber, name, birthday, status,
-        address, phone, position, supervisor,
-        hourlyRate, basicSalary,
-        riceSubsidy, phoneAllowance, clothingAllowance
-    );
-}
+            empNumber, name, birthday, status,
+            address, phone, position, supervisor,
+            hourlyRate, basicSalary,
+            riceSubsidy, phoneAllowance, clothingAllowance
+        );
+    }
 
     private static double parseDouble(String value) {
         try {
@@ -154,80 +168,84 @@ public class MotorPH {
             .findFirst()
             .orElse(null);
     }
-    
-<<<<<<< Updated upstream
-    private static double calculateLateDeduction(Employee emp, double totalHoursLate) {
-         // Calculate the deduction (Hourly Rate * Total Hours Late)
-         return emp.getHourlyRate() * totalHoursLate;
-     }
 
-    private static void processEmployeePayroll(Employee emp, Scanner scanner) {
-    System.out.print("Enter regular hours worked this week: ");
-    double regularHours = scanner.nextDouble();
-    
-    System.out.print("Enter overtime hours worked this week: ");
-    double overtimeHours = scanner.nextDouble();
-
-    System.out.print("Enter total time late this week (in hours, e.g., 4.25 for 4 hours and 25 minutes): ");
-    double totalHoursLate = scanner.nextDouble();
-
-    // Calculate late deduction
-    double lateDeduction = calculateLateDeduction(emp, totalHoursLate);
-
-    // Calculate gross salary (before taxable income)
-    double grossSalary = emp.calculateGrossSalary(regularHours, overtimeHours);
-
-    // Subtract late deduction from gross salary
-    double adjustedSalary = grossSalary - lateDeduction;
-
-    // Calculate taxable income based on adjusted salary
-    double taxableIncome = emp.calculateTax(adjustedSalary);
-
-    // Calculate net salary (after taxable income and late deduction)
-    double netSalary = adjustedSalary - taxableIncome;
-
-    // Print employee details and deductions
-    emp.printEmployeeDetails(netSalary, regularHours, overtimeHours);
-    System.out.println("Late Deduction: " + df.format(lateDeduction));
-=======
     private static double calculateLateDeduction(Employee emp, double lateMinutes) {
-    // Apply 10-minute grace period
-    lateMinutes = Math.max(0, lateMinutes - 10);
-    return emp.getHourlyRate() * (lateMinutes / 60.0);
-}
-
-            private static void processEmployeePayroll(Employee emp, Scanner scanner, 
-                                        AttendanceCalculator.AttendanceReport report) {
-        // Print employee details once
-        emp.printEmployeeDetails();
-
-        System.out.println("\n--- Attendance Summary ---");
-        if (report != null) {
-            System.out.println(report);
-        } else {
-            System.out.println("No attendance data available");
-        }
-
-        System.out.print("\nEnter week number (1-4): ");
-        int weekNumber = scanner.nextInt();
-
-        double regularHours = report != null ? report.getTotalWorkedHours() / 4 : 40;
-        double overtimeHours = report != null ? report.getOvertimeHours() / 4 : 0;
-        double lateMinutes = report != null ? report.getLateHours() * 60 / 4 : 0;
-
-        // Print payroll summary
-        emp.printPayrollSummary(weekNumber, regularHours, overtimeHours, lateMinutes);
-        if (weekNumber == 4) {
-        DecimalFormat df = new DecimalFormat("#,##0.00");
-        System.out.println("\nNote: Tax shown is 1/4 of the monthly tax calculation");
-        System.out.println("Monthly Tax would be: " + df.format(emp.calculateTax(
-            emp.getBasicSalary() + emp.getRiceSubsidy() + 
-            emp.getPhoneAllowance() + emp.getClothingAllowance()
-        )));
+        // Apply 10-minute grace period
+        lateMinutes = Math.max(0, lateMinutes - 10);
+        return emp.getHourlyRate() * (lateMinutes / 60.0);
     }
->>>>>>> Stashed changes
-}
 
+    private static boolean processEmployeePayroll(Employee emp, Scanner scanner, 
+                                      AttendanceCalculator.AttendanceReport report) {
+        while (true) {
+            // Print employee details once
+            emp.printEmployeeDetails();
+
+            System.out.println("\n--- Attendance Summary ---");
+            if (report == null || report.getTotalWorkedHours() == 0) {
+                System.out.println("No attendance data available for this period");
+            } else {
+                System.out.printf("Total Hours: %.2f | Overtime: %.2f | Late: %.2f hours\n",
+                    report.getTotalWorkedHours(),
+                    report.getOvertimeHours(),
+                    report.getLateHours());
+            }
+
+            System.out.print("\nEnter week number (1-4), 'B' to go back, or 'X' to exit: ");
+            String input = scanner.nextLine().trim();
+
+            if (input.equalsIgnoreCase("B")) {
+                return true; // Go back to employee selection
+            } else if (input.equalsIgnoreCase("X")) {
+                return false; // Exit the program
+            }
+
+            try {
+                int weekNumber = Integer.parseInt(input);
+                if (weekNumber < 1 || weekNumber > 4) {
+                    System.out.println("Invalid week number. Please enter 1-4.");
+                    continue;
+                }
+
+                double regularHours = report != null ? Math.min(report.getTotalWorkedHours() / 4, 40) : 40;
+                double overtimeHours = report != null ? Math.max(0, report.getTotalWorkedHours() / 4 - 40) : 0;
+                double lateMinutes = report != null ? report.getLateHours() * 60 / 4 : 0;
+
+                // Print payroll summary
+                emp.printPayrollSummary(weekNumber, regularHours, overtimeHours, lateMinutes);
+                
+                if (weekNumber == 4) {
+                    DecimalFormat df = new DecimalFormat("#,##0.00");
+                    System.out.println("\nNote: Tax shown is 1/4 of the monthly tax calculation");
+                    System.out.println("Monthly Tax would be: " + df.format(emp.calculateTax(
+                        emp.getBasicSalary() + emp.getRiceSubsidy() + 
+                        emp.getPhoneAllowance() + emp.getClothingAllowance()
+                    )));
+                }
+
+                System.out.println("\n[1] View another week");
+                System.out.println("[2] Select another employee");
+                System.out.println("[3] Exit program");
+                System.out.print("Enter your choice: ");
+
+                String menuChoice = scanner.nextLine();
+                if (!menuChoice.matches("[1-3]")) {
+                    System.out.println("Invalid choice. Please enter 1-3.");
+                    continue;
+                }
+                
+                switch (menuChoice) {
+                    case "1": continue;
+                    case "2": return true;
+                    case "3": return false;
+                }
+
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a number between 1-4, 'B' or 'X'.");
+            }
+        }
+    }
+    
     // Hardcoded employee data used as a fallback in case of CSV load failure.
     private static List<Employee> getHardcodedEmployees() {
         List<Employee> employees = new ArrayList<>();
