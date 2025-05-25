@@ -11,6 +11,7 @@ package com.mycompany.motorph;
 
 import java.text.DecimalFormat;
 import java.time.LocalDate;
+import java.io.PrintWriter;
 
 
 public class Employee {
@@ -163,35 +164,34 @@ public class Employee {
                 return net < 0 ? 0 : net;
             }
 
-                public void printEmployeeDetails() {
-            DecimalFormat df = new DecimalFormat("#,##0.00");
-            System.out.println("\n=====================================");
-            System.out.println("          EMPLOYEE INFORMATION");
-            System.out.println("=====================================");
-            System.out.println("Name: " + this.name);
-            System.out.println("Birthday: " + this.birthday);
-            System.out.println("Address: " + this.address);
-            System.out.println("Phone: " + this.phoneNumber);
-            System.out.println("Status: " + this.status);
-            System.out.println("Position: " + this.position);
-            System.out.println("Supervisor: " + this.supervisor);
-            System.out.println("=====================================");
+    public void printEmployeeDetails() {
+        DecimalFormat df = new DecimalFormat("#,##0.00");
+        System.out.println("\n=====================================");
+        System.out.println("          EMPLOYEE INFORMATION");
+        System.out.println("=====================================");
+        System.out.println("Name: " + this.name);
+        System.out.println("Birthday: " + this.birthday);
+        System.out.println("Address: " + this.address);
+        System.out.println("Phone: " + this.phoneNumber);
+        System.out.println("Status: " + this.status);
+        System.out.println("Position: " + this.position);
+        System.out.println("Supervisor: " + this.supervisor);
+        System.out.println("=====================================");
 
-            System.out.println("\n=====================================");
-            System.out.println("          SALARY & ALLOWANCES");
-            System.out.println("=====================================");
-            System.out.println("Basic Salary: " + df.format(this.basicSalary));
-            System.out.println("Monthly Gross Salary: " + df.format(this.basicSalary + this.riceSubsidy + this.phoneAllowance + this.clothingAllowance) + 
-            " (Basic Salary + Allowances)");
-            System.out.println("Hourly Rate: " + df.format(this.hourlyRate));
-            System.out.println("Rice Subsidy: " + df.format(this.riceSubsidy));
-            System.out.println("Phone Allowance: " + df.format(this.phoneAllowance));
-            System.out.println("Clothing Allowance: " + df.format(this.clothingAllowance));
-            System.out.println("=====================================");
+        System.out.println("\n=====================================");
+        System.out.println("          SALARY & ALLOWANCES");
+        System.out.println("=====================================");
+        System.out.println("Basic Salary: " + df.format(this.basicSalary));
+        System.out.println("Monthly Gross Salary: " + df.format(this.basicSalary + this.riceSubsidy + this.phoneAllowance + this.clothingAllowance) + 
+        " (Basic Salary + Allowances)");
+        System.out.println("Hourly Rate: " + df.format(this.hourlyRate));
+        System.out.println("Rice Subsidy: " + df.format(this.riceSubsidy));
+        System.out.println("Phone Allowance: " + df.format(this.phoneAllowance));
+        System.out.println("Clothing Allowance: " + df.format(this.clothingAllowance));
+        System.out.println("=====================================");
         }
 
-                public void printPayrollSummary(int weekNumber, double regularHours, 
-                              double overtimeHours, double lateMinutes) {
+    public void printPayrollSummary(PrintWriter out, int weekNumber, double regularHours, double overtimeHours, double lateMinutes) {
         DecimalFormat df = new DecimalFormat("#,##0.00");
         double monthlyGross = basicSalary + riceSubsidy + phoneAllowance + clothingAllowance;
         double weeklyGross = calculateGrossSalary(regularHours, overtimeHours);
@@ -200,41 +200,41 @@ public class Employee {
         double lateDeduction = Math.max(0, lateMinutes - 10) * hourlyRate / 60;
         double netPay = weeklyGross - weeklyTax - weeklyDeductions - lateDeduction;
 
-        System.out.println("\n=====================================");
-        System.out.println("          PAYROLL SUMMARY (Week " + weekNumber + ")");
-        System.out.println("=====================================");
-        System.out.println("Pay Period: " + getCurrentPayPeriod());
+        out.println("\n=====================================");
+        out.println("          PAYROLL SUMMARY (Week " + weekNumber + ")");
+        out.println("=====================================");
+        out.println("Pay Period: " + getCurrentPayPeriod());
 
         // Allowance Display
-        System.out.println("-------------------------------------");
-        System.out.println("ALLOWANCES (Weekly):");
-        System.out.println("  Rice Subsidy: " + df.format(riceSubsidy / 4));
-        System.out.println("  Phone Allowance: " + df.format(phoneAllowance / 4));
-        System.out.println("  Clothing Allowance: " + df.format(clothingAllowance / 4));
-        System.out.println("-------------------------------------");
+        out.println("-------------------------------------");
+        out.println("ALLOWANCES (Weekly):");
+        out.println("  Rice Subsidy: " + df.format(riceSubsidy / 4));
+        out.println("  Phone Allowance: " + df.format(phoneAllowance / 4));
+        out.println("  Clothing Allowance: " + df.format(clothingAllowance / 4));
+        out.println("-------------------------------------");
 
         // Payroll calculations
-        System.out.println("WEEKLY CALCULATION:");
-        System.out.println("  Regular Hours: " + regularHours + " @ " + df.format(hourlyRate) + "/hr");
-        System.out.println("  Overtime Hours: " + overtimeHours + " @ " + df.format(hourlyRate * 1.25) + "/hr");
-        System.out.println("  Late Minutes: " + lateMinutes + " (after 10min grace)");
-        System.out.println("  -------------------------------------");
-        System.out.println("  Weekly Gross Pay: " + df.format(weeklyGross));
-        System.out.println("-------------------------------------");
+        out.println("WEEKLY CALCULATION:");
+        out.println("  Regular Hours: " + regularHours + " @ " + df.format(hourlyRate) + "/hr");
+        out.println("  Overtime Hours: " + overtimeHours + " @ " + df.format(hourlyRate * 1.25) + "/hr");
+        out.println("  Late Minutes: " + lateMinutes + " (after 10min grace)");
+        out.println("  -------------------------------------");
+        out.println("  Weekly Gross Pay: " + df.format(weeklyGross));
+        out.println("-------------------------------------");
 
         // Deductions 
-        System.out.println("DEDUCTIONS:");
-        System.out.println("  Tax: " + df.format(weeklyTax));
+        out.println("DEDUCTIONS:");
+        out.println("  Tax: " + df.format(weeklyTax));
         if (weekNumber == 4) {
-            System.out.println("  SSS: " + df.format(calculateSSS() / 4));
-            System.out.println("  PhilHealth: " + df.format(calculatePhilhealth() / 4));
-            System.out.println("  Pag-IBIG: " + df.format(calculatePagibig() / 4));
+            out.println("  SSS: " + df.format(calculateSSS() / 4));
+            out.println("  PhilHealth: " + df.format(calculatePhilhealth() / 4));
+            out.println("  Pag-IBIG: " + df.format(calculatePagibig() / 4));
         }
-        System.out.println("  Late Deduction: " + df.format(lateDeduction));
-        System.out.println("  -------------------------------------");
-        System.out.println("  Total Deductions: " + df.format(weeklyTax + weeklyDeductions + lateDeduction));
-        System.out.println("-------------------------------------");
-        System.out.println("NET PAY: " + df.format(netPay));
-        System.out.println("=====================================");
+        out.println("  Late Deduction: " + df.format(lateDeduction));
+        out.println("  -------------------------------------");
+        out.println("  Total Deductions: " + df.format(weeklyTax + weeklyDeductions + lateDeduction));
+        out.println("-------------------------------------");
+        out.println("NET PAY: " + df.format(netPay));
+        out.println("=====================================");
     }
 }

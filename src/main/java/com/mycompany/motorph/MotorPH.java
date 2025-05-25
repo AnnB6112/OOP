@@ -65,7 +65,7 @@ public class MotorPH {
         System.out.println("Program terminated.");
     }
 
-    private static Employee validateEmployee(List<Employee> employees, Scanner scanner) {
+    public static Employee validateEmployee(List<Employee> employees, Scanner scanner) {
         int attempts = 0;
         while (attempts < 3) {
             System.out.print("Enter Employee Number (or 'X' to exit): ");
@@ -95,7 +95,7 @@ public class MotorPH {
         return null;
     }
 
-    private static List<Employee> loadEmployees() {
+    static List<Employee> loadEmployees() {
         try {
             return loadEmployeesFromCSV();
         } catch (Exception e) {
@@ -162,7 +162,7 @@ public class MotorPH {
         }
     }
 
-    private static Employee findEmployee(List<Employee> employees, int empNumber) {
+    public static Employee findEmployee(List<Employee> employees, int empNumber) {
         return employees.stream()
             .filter(e -> e.getEmpNumber() == empNumber)
             .findFirst()
@@ -212,7 +212,8 @@ public class MotorPH {
                 double lateMinutes = report != null ? report.getLateHours() * 60 / 4 : 0;
 
                 // Print payroll summary
-                emp.printPayrollSummary(weekNumber, regularHours, overtimeHours, lateMinutes);
+                PrintWriter out = new PrintWriter(System.out);
+                emp.printPayrollSummary(out, weekNumber, regularHours, overtimeHours, lateMinutes);
                 
                 if (weekNumber == 4) {
                     DecimalFormat df = new DecimalFormat("#,##0.00");
