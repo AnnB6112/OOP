@@ -11,6 +11,10 @@ public class EmployeeManagementSystem extends JFrame {
     private DefaultTableModel tableModel;
     private List<Employee> employees;
     private static final String CSV_FILE = "employees.csv";
+    private JButton viewButton;
+    private JButton updateButton;
+    private JButton deleteButton;
+    private JButton newButton;
 
     public EmployeeManagementSystem() {
         setTitle("Employee Management System");
@@ -25,9 +29,19 @@ public class EmployeeManagementSystem extends JFrame {
 
         // Create buttons panel
         JPanel buttonPanel = new JPanel();
-        JButton viewButton = new JButton("View Employee");
-        JButton newButton = new JButton("New Employee");
+        viewButton = new JButton("View Employee");
+        updateButton = new JButton("Update Employee");
+        deleteButton = new JButton("Delete Employee");
+        newButton = new JButton("New Employee");
+        
+        // Initially disable buttons that require selection
+        viewButton.setEnabled(false);
+        updateButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+
         buttonPanel.add(viewButton);
+        buttonPanel.add(updateButton);
+        buttonPanel.add(deleteButton);
         buttonPanel.add(newButton);
 
         // Add components to frame
@@ -37,7 +51,19 @@ public class EmployeeManagementSystem extends JFrame {
 
         // Add button listeners
         viewButton.addActionListener(e -> viewEmployee());
+        updateButton.addActionListener(e -> updateEmployee());
+        deleteButton.addActionListener(e -> deleteEmployee());
         newButton.addActionListener(e -> new NewEmployeeFrame(this));
+
+        // Add table selection listener
+        employeeTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                boolean hasSelection = employeeTable.getSelectedRow() != -1;
+                viewButton.setEnabled(hasSelection);
+                updateButton.setEnabled(hasSelection);
+                deleteButton.setEnabled(hasSelection);
+            }
+        });
     }
 
     private void initializeTable() {
@@ -95,6 +121,35 @@ public class EmployeeManagementSystem extends JFrame {
         saveEmployees();
     }
 
+    public void updateEmployeeInList(Employee updatedEmployee, int index) {
+        employees.set(index, updatedEmployee);
+        refreshTable();
+        saveEmployees();
+    }
+
+    public void deleteEmployee() {
+        int selectedRow = employeeTable.getSelectedRow();
+        if (selectedRow != -1) {
+            int confirm = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to delete this employee?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION);
+            
+            if (confirm == JOptionPane.YES_OPTION) {
+                employees.remove(selectedRow);
+                refreshTable();
+                saveEmployees();
+            }
+        }
+    }
+
+    private void refreshTable() {
+        tableModel.setRowCount(0);
+        for (Employee employee : employees) {
+            addEmployeeToTable(employee);
+        }
+    }
+
     private void saveEmployees() {
         try {
             BufferedWriter writer = new BufferedWriter(new FileWriter(CSV_FILE));
@@ -111,13 +166,18 @@ public class EmployeeManagementSystem extends JFrame {
 
     private void viewEmployee() {
         int selectedRow = employeeTable.getSelectedRow();
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Please select an employee to view.",
-                "No Selection", JOptionPane.WARNING_MESSAGE);
-            return;
+        if (selectedRow != -1) {
+            Employee selectedEmployee = employees.get(selectedRow);
+            new EmployeeDetailsFrame(selectedEmployee);
         }
-        Employee selectedEmployee = employees.get(selectedRow);
-        new EmployeeDetailsFrame(selectedEmployee);
+    }
+
+    private void updateEmployee() {
+        int selectedRow = employeeTable.getSelectedRow();
+        if (selectedRow != -1) {
+            Employee selectedEmployee = employees.get(selectedRow);
+            new UpdateEmployeeFrame(this, selectedEmployee, selectedRow);
+        }
     }
 
     public static void main(String[] args) {
