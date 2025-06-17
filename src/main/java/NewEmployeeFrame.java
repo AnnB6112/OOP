@@ -1,28 +1,19 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public class NewEmployeeFrame extends JFrame {
     private EmployeeManagementSystem parentFrame;
-    private JTextField employeeNumberField;
-    private JTextField lastNameField;
-    private JTextField firstNameField;
-    private JTextField sssNumberField;
-    private JTextField philHealthNumberField;
-    private JTextField tinNumberField;
-    private JTextField pagIbigNumberField;
-    private JTextField basicSalaryField;
-    private JTextField positionField;
-    private JTextField departmentField;
+    private JTextField employeeNumberField, lastNameField, firstNameField, birthdayField, addressField, phoneField;
+    private JTextField sssField, philHealthField, tinField, pagIbigField, statusField, positionField, supervisorField;
+    private JTextField basicSalaryField, riceSubsidyField, phoneAllowanceField, clothingAllowanceField;
+    private JTextField grossSemiMonthlyField, hourlyRateField;
 
     public NewEmployeeFrame(EmployeeManagementSystem parent) {
         this.parentFrame = parent;
         setTitle("Add New Employee");
-        setSize(400, 600);
+        setSize(500, 800);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
         initializeComponents();
         setVisible(true);
     }
@@ -30,121 +21,105 @@ public class NewEmployeeFrame extends JFrame {
     private void initializeComponents() {
         setLayout(new BorderLayout());
 
-        // Create form panel
         JPanel formPanel = new JPanel(new GridLayout(0, 2, 10, 5));
         formPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // Initialize text fields
-        employeeNumberField = new JTextField(20);
-        lastNameField = new JTextField(20);
-        firstNameField = new JTextField(20);
-        sssNumberField = new JTextField(20);
-        philHealthNumberField = new JTextField(20);
-        tinNumberField = new JTextField(20);
-        pagIbigNumberField = new JTextField(20);
-        basicSalaryField = new JTextField(20);
-        positionField = new JTextField(20);
-        departmentField = new JTextField(20);
+        employeeNumberField = new JTextField();
+        lastNameField = new JTextField();
+        firstNameField = new JTextField();
+        birthdayField = new JTextField();
+        addressField = new JTextField();
+        phoneField = new JTextField();
+        sssField = new JTextField();
+        philHealthField = new JTextField();
+        tinField = new JTextField();
+        pagIbigField = new JTextField();
+        statusField = new JTextField();
+        positionField = new JTextField();
+        supervisorField = new JTextField();
+        basicSalaryField = new JTextField();
+        riceSubsidyField = new JTextField();
+        phoneAllowanceField = new JTextField();
+        clothingAllowanceField = new JTextField();
+        grossSemiMonthlyField = new JTextField();
+        hourlyRateField = new JTextField();
 
-        // Add form fields
-        formPanel.add(new JLabel("Employee Number:"));
-        formPanel.add(employeeNumberField);
-        formPanel.add(new JLabel("Last Name:"));
-        formPanel.add(lastNameField);
-        formPanel.add(new JLabel("First Name:"));
-        formPanel.add(firstNameField);
-        formPanel.add(new JLabel("SSS Number:"));
-        formPanel.add(sssNumberField);
-        formPanel.add(new JLabel("PhilHealth Number:"));
-        formPanel.add(philHealthNumberField);
-        formPanel.add(new JLabel("TIN:"));
-        formPanel.add(tinNumberField);
-        formPanel.add(new JLabel("Pag-IBIG Number:"));
-        formPanel.add(pagIbigNumberField);
-        formPanel.add(new JLabel("Basic Salary:"));
-        formPanel.add(basicSalaryField);
-        formPanel.add(new JLabel("Position:"));
-        formPanel.add(positionField);
-        formPanel.add(new JLabel("Department:"));
-        formPanel.add(departmentField);
+        addLabeledField(formPanel, "Employee Number:", employeeNumberField);
+        addLabeledField(formPanel, "Last Name:", lastNameField);
+        addLabeledField(formPanel, "First Name:", firstNameField);
+        addLabeledField(formPanel, "Birthday (yyyy-mm-dd):", birthdayField);
+        addLabeledField(formPanel, "Address:", addressField);
+        addLabeledField(formPanel, "Phone Number:", phoneField);
+        addLabeledField(formPanel, "SSS Number:", sssField);
+        addLabeledField(formPanel, "PhilHealth Number:", philHealthField);
+        addLabeledField(formPanel, "TIN Number:", tinField);
+        addLabeledField(formPanel, "Pag-IBIG Number:", pagIbigField);
+        addLabeledField(formPanel, "Status:", statusField);
+        addLabeledField(formPanel, "Position:", positionField);
+        addLabeledField(formPanel, "Immediate Supervisor:", supervisorField);
+        addLabeledField(formPanel, "Basic Salary:", basicSalaryField);
+        addLabeledField(formPanel, "Rice Subsidy:", riceSubsidyField);
+        addLabeledField(formPanel, "Phone Allowance:", phoneAllowanceField);
+        addLabeledField(formPanel, "Clothing Allowance:", clothingAllowanceField);
+        addLabeledField(formPanel, "Gross Semi-monthly Rate:", grossSemiMonthlyField);
+        addLabeledField(formPanel, "Hourly Rate:", hourlyRateField);
 
-        // Create buttons panel
         JPanel buttonPanel = new JPanel();
         JButton saveButton = new JButton("Save");
         JButton cancelButton = new JButton("Cancel");
+
+        saveButton.addActionListener(e -> saveEmployee());
+        cancelButton.addActionListener(e -> dispose());
+
         buttonPanel.add(saveButton);
         buttonPanel.add(cancelButton);
 
-        // Add panels to frame
         add(new JScrollPane(formPanel), BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
+    }
 
-        // Add button listeners
-        saveButton.addActionListener(e -> saveEmployee());
-        cancelButton.addActionListener(e -> dispose());
+    private void addLabeledField(JPanel panel, String label, JTextField field) {
+        panel.add(new JLabel(label));
+        panel.add(field);
     }
 
     private void saveEmployee() {
-        // Validate input fields
-        if (!validateFields()) {
-            return;
-        }
-
         try {
-            // Parse basic salary
+            // Parse double values
             double basicSalary = Double.parseDouble(basicSalaryField.getText().trim());
+            double riceSubsidy = Double.parseDouble(riceSubsidyField.getText().trim());
+            double phoneAllowance = Double.parseDouble(phoneAllowanceField.getText().trim());
+            double clothingAllowance = Double.parseDouble(clothingAllowanceField.getText().trim());
+            double grossSemiMonthly = Double.parseDouble(grossSemiMonthlyField.getText().trim());
+            double hourlyRate = Double.parseDouble(hourlyRateField.getText().trim());
 
-            // Create new employee
             Employee newEmployee = new Employee(
                 employeeNumberField.getText().trim(),
                 lastNameField.getText().trim(),
                 firstNameField.getText().trim(),
-                sssNumberField.getText().trim(),
-                philHealthNumberField.getText().trim(),
-                tinNumberField.getText().trim(),
-                pagIbigNumberField.getText().trim(),
-                basicSalary,
+                birthdayField.getText().trim(),
+                addressField.getText().trim(),
+                phoneField.getText().trim(),
+                sssField.getText().trim(),
+                philHealthField.getText().trim(),
+                tinField.getText().trim(),
+                pagIbigField.getText().trim(),
+                statusField.getText().trim(),
                 positionField.getText().trim(),
-                departmentField.getText().trim()
+                supervisorField.getText().trim(),
+                basicSalary,
+                riceSubsidy,
+                phoneAllowance,
+                clothingAllowance,
+                grossSemiMonthly,
+                hourlyRate
             );
 
-            // Add employee to parent frame
             parentFrame.addEmployee(newEmployee);
-
-            // Close the frame
             dispose();
-            JOptionPane.showMessageDialog(parentFrame,
-                "Employee added successfully!",
-                "Success",
-                JOptionPane.INFORMATION_MESSAGE);
-
+            JOptionPane.showMessageDialog(parentFrame, "Employee added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this,
-                "Please enter a valid number for Basic Salary",
-                "Invalid Input",
-                JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Please enter valid numeric values for salary fields.", "Invalid Input", JOptionPane.ERROR_MESSAGE);
         }
     }
-
-    private boolean validateFields() {
-        // Check if any field is empty
-        if (employeeNumberField.getText().trim().isEmpty() ||
-            lastNameField.getText().trim().isEmpty() ||
-            firstNameField.getText().trim().isEmpty() ||
-            sssNumberField.getText().trim().isEmpty() ||
-            philHealthNumberField.getText().trim().isEmpty() ||
-            tinNumberField.getText().trim().isEmpty() ||
-            pagIbigNumberField.getText().trim().isEmpty() ||
-            basicSalaryField.getText().trim().isEmpty() ||
-            positionField.getText().trim().isEmpty() ||
-            departmentField.getText().trim().isEmpty()) {
-
-            JOptionPane.showMessageDialog(this,
-                "Please fill in all fields",
-                "Validation Error",
-                JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-        return true;
-    }
-} 
+}

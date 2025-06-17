@@ -10,31 +10,59 @@ public class EmployeeManagementSystem extends JFrame {
     private JTable employeeTable;
     private DefaultTableModel tableModel;
     private List<Employee> employees;
-    private static final String CSV_FILE = "employees.csv";
+    private static final String CSV_FILE = "motorph_employee_data.csv";
+
     private JButton viewButton;
     private JButton updateButton;
     private JButton deleteButton;
     private JButton newButton;
 
     public EmployeeManagementSystem() {
-        setTitle("Employee Management System");
+        super("Employee Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 600);
         setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
 
-        // Initialize components
         employees = new ArrayList<>();
-        initializeTable();
-        loadEmployees();
 
-        // Create buttons panel
-        JPanel buttonPanel = new JPanel();
-        viewButton = new JButton("View Employee");
-        updateButton = new JButton("Update Employee");
-        deleteButton = new JButton("Delete Employee");
-        newButton = new JButton("New Employee");
-        
-        // Initially disable buttons that require selection
+        initializeTable();
+        loadEmployees();    // Load from current working directory
+        initializeUI();
+
+        SwingUtilities.invokeLater(() -> {
+            validate();
+            repaint();
+        });
+    }
+
+    private void initializeTable() {
+        String[] columnNames = {
+                "Employee Number", "Last Name", "First Name", "SSS Number",
+                "PhilHealth Number", "TIN", "Pag-IBIG Number"
+        };
+        tableModel = new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        employeeTable = new JTable(tableModel);
+        employeeTable.setFillsViewportHeight(true);
+        employeeTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    }
+
+    private void initializeUI() {
+        JScrollPane scrollPane = new JScrollPane(employeeTable);
+        add(scrollPane, BorderLayout.CENTER);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        viewButton = new JButton("View");
+        updateButton = new JButton("Update");
+        deleteButton = new JButton("Delete");
+        newButton = new JButton("New");
+
         viewButton.setEnabled(false);
         updateButton.setEnabled(false);
         deleteButton.setEnabled(false);
@@ -44,85 +72,76 @@ public class EmployeeManagementSystem extends JFrame {
         buttonPanel.add(deleteButton);
         buttonPanel.add(newButton);
 
-        // Add components to frame
-        setLayout(new BorderLayout());
-        add(new JScrollPane(employeeTable), BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
 
-        // Add button listeners
         viewButton.addActionListener(e -> viewEmployee());
         updateButton.addActionListener(e -> updateEmployee());
         deleteButton.addActionListener(e -> deleteEmployee());
         newButton.addActionListener(e -> new NewEmployeeFrame(this));
 
-        // Add table selection listener
         employeeTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                boolean hasSelection = employeeTable.getSelectedRow() != -1;
-                viewButton.setEnabled(hasSelection);
-                updateButton.setEnabled(hasSelection);
-                deleteButton.setEnabled(hasSelection);
-            }
+            boolean selected = employeeTable.getSelectedRow() != -1;
+            viewButton.setEnabled(selected);
+            updateButton.setEnabled(selected);
+            deleteButton.setEnabled(selected);
         });
     }
 
-    private void initializeTable() {
-        String[] columnNames = {
-            "Employee Number", "Last Name", "First Name", "SSS Number",
-            "PhilHealth Number", "TIN", "Pag-IBIG Number"
-        };
-        tableModel = new DefaultTableModel(columnNames, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        employeeTable = new JTable(tableModel);
-        employeeTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    }
-
     private void loadEmployees() {
-        try {
-            File file = new File(CSV_FILE);
-            if (!file.exists()) {
-                file.createNewFile();
-                return;
-            }
+        employees.clear(); // Clear list to avoid duplicates
 
-            BufferedReader reader = new BufferedReader(new FileReader(file));
+        File file = new File(CSV_FILE);
+        if (!file.exists()) {
+            showError("CSV file not found: " + CSV_FILE);
+            return;
+        }
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String line;
+            boolean isFirstLine = true;
+
             while ((line = reader.readLine()) != null) {
-                Employee employee = Employee.fromCSV(line);
-                employees.add(employee);
-                addEmployeeToTable(employee);
+                line = line.replace("\uFEFF", "").trim();
+                if (line.isEmpty()) continue;
+                if (isFirstLine) {
+                    isFirstLine = false;
+                    continue; // Skip header
+                }
+
+                try {
+                    Employee emp = Employee.fromCSV(line);
+                    employees.add(emp);
+                    addEmployeeToTable(emp);
+                } catch (Exception ex) {
+                    System.err.println("Invalid CSV line: " + line);
+                    ex.printStackTrace();
+                }
             }
-            reader.close();
         } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "Error loading employees: " + e.getMessage(),
-                "Error", JOptionPane.ERROR_MESSAGE);
+            showError("Error loading employees: " + e.getMessage());
         }
     }
 
-    private void addEmployeeToTable(Employee employee) {
+    private void addEmployeeToTable(Employee emp) {
         Vector<String> row = new Vector<>();
-        row.add(employee.getEmployeeNumber());
-        row.add(employee.getLastName());
-        row.add(employee.getFirstName());
-        row.add(employee.getSssNumber());
-        row.add(employee.getPhilHealthNumber());
-        row.add(employee.getTinNumber());
-        row.add(employee.getPagIbigNumber());
+        row.add(emp.getEmployeeNumber());
+        row.add(emp.getLastName());
+        row.add(emp.getFirstName());
+        row.add(emp.getSssNumber());
+        row.add(emp.getPhilHealthNumber());
+        row.add(emp.getTinNumber());
+        row.add(emp.getPagIbigNumber());
         tableModel.addRow(row);
     }
 
-    public void addEmployee(Employee employee) {
-        employees.add(employee);
-        addEmployeeToTable(employee);
+    public void addEmployee(Employee emp) {
+        employees.add(emp);
+        addEmployeeToTable(emp);
         saveEmployees();
     }
 
-    public void updateEmployeeInList(Employee updatedEmployee, int index) {
-        employees.set(index, updatedEmployee);
+    public void updateEmployeeInList(Employee updatedEmp, int index) {
+        employees.set(index, updatedEmp);
         refreshTable();
         saveEmployees();
     }
@@ -131,10 +150,10 @@ public class EmployeeManagementSystem extends JFrame {
         int selectedRow = employeeTable.getSelectedRow();
         if (selectedRow != -1) {
             int confirm = JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to delete this employee?",
-                "Confirm Delete",
-                JOptionPane.YES_NO_OPTION);
-            
+                    "Are you sure you want to delete this employee?",
+                    "Confirm Delete",
+                    JOptionPane.YES_NO_OPTION);
+
             if (confirm == JOptionPane.YES_OPTION) {
                 employees.remove(selectedRow);
                 refreshTable();
@@ -145,44 +164,48 @@ public class EmployeeManagementSystem extends JFrame {
 
     private void refreshTable() {
         tableModel.setRowCount(0);
-        for (Employee employee : employees) {
-            addEmployeeToTable(employee);
+        for (Employee emp : employees) {
+            addEmployeeToTable(emp);
         }
     }
 
     private void saveEmployees() {
-        try {
-            BufferedWriter writer = new BufferedWriter(new FileWriter(CSV_FILE));
-            for (Employee employee : employees) {
-                writer.write(employee.toCSV());
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(CSV_FILE))) {
+            writer.write(Employee.getCSVHeader());
+            writer.newLine();
+            for (Employee emp : employees) {
+                writer.write(emp.toCSV());
                 writer.newLine();
             }
-            writer.close();
+            writer.flush();
+            System.out.println("CSV file saved: " + CSV_FILE);
         } catch (IOException e) {
-            JOptionPane.showMessageDialog(this, "Error saving employees: " + e.getMessage(),
-                "Error", JOptionPane.ERROR_MESSAGE);
+            showError("Error saving employees: " + e.getMessage());
         }
     }
 
     private void viewEmployee() {
-        int selectedRow = employeeTable.getSelectedRow();
-        if (selectedRow != -1) {
-            Employee selectedEmployee = employees.get(selectedRow);
-            new EmployeeDetailsFrame(selectedEmployee);
+        int row = employeeTable.getSelectedRow();
+        if (row != -1) {
+            new EmployeeDetailsFrame(employees.get(row));
         }
     }
 
     private void updateEmployee() {
-        int selectedRow = employeeTable.getSelectedRow();
-        if (selectedRow != -1) {
-            Employee selectedEmployee = employees.get(selectedRow);
-            new UpdateEmployeeFrame(this, selectedEmployee, selectedRow);
+        int row = employeeTable.getSelectedRow();
+        if (row != -1) {
+            new UpdateEmployeeFrame(this, employees.get(row), row);
         }
+    }
+
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            new EmployeeManagementSystem().setVisible(true);
+            EmployeeManagementSystem app = new EmployeeManagementSystem();
+            app.setVisible(true);
         });
     }
-} 
+}
