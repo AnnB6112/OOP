@@ -2,6 +2,8 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
@@ -29,6 +31,8 @@ public class EmployeeManagementSystem extends JFrame {
         initializeTable();
         loadEmployees();    // Load from current working directory
         initializeUI();
+
+        // (Removed: open subframe for first employee)
 
         SwingUtilities.invokeLater(() -> {
             validate();
@@ -58,32 +62,22 @@ public class EmployeeManagementSystem extends JFrame {
         add(scrollPane, BorderLayout.CENTER);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        viewButton = new JButton("View");
-        updateButton = new JButton("Update");
-        deleteButton = new JButton("Delete");
-        newButton = new JButton("New");
+        viewButton = new JButton("View Employee");
+        newButton = new JButton("New Employee");
 
         viewButton.setEnabled(false);
-        updateButton.setEnabled(false);
-        deleteButton.setEnabled(false);
 
         buttonPanel.add(viewButton);
-        buttonPanel.add(updateButton);
-        buttonPanel.add(deleteButton);
         buttonPanel.add(newButton);
 
         add(buttonPanel, BorderLayout.SOUTH);
 
         viewButton.addActionListener(e -> viewEmployee());
-        updateButton.addActionListener(e -> updateEmployee());
-        deleteButton.addActionListener(e -> deleteEmployee());
         newButton.addActionListener(e -> new NewEmployeeFrame(this));
 
         employeeTable.getSelectionModel().addListSelectionListener(e -> {
             boolean selected = employeeTable.getSelectedRow() != -1;
             viewButton.setEnabled(selected);
-            updateButton.setEnabled(selected);
-            deleteButton.setEnabled(selected);
         });
     }
 
@@ -162,6 +156,14 @@ public class EmployeeManagementSystem extends JFrame {
         }
     }
 
+    public void deleteEmployeeAtIndex(int index) {
+        if (index >= 0 && index < employees.size()) {
+            employees.remove(index);
+            refreshTable();
+            saveEmployees();
+        }
+    }
+
     private void refreshTable() {
         tableModel.setRowCount(0);
         for (Employee emp : employees) {
@@ -187,7 +189,7 @@ public class EmployeeManagementSystem extends JFrame {
     private void viewEmployee() {
         int row = employeeTable.getSelectedRow();
         if (row != -1) {
-            new EmployeeDetailsFrame(employees.get(row));
+            new EmployeeDetailsFrame(this, employees.get(row), row);
         }
     }
 
@@ -202,8 +204,47 @@ public class EmployeeManagementSystem extends JFrame {
         JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
+    public static boolean authenticate(String username, String password) {
+        try (BufferedReader reader = new BufferedReader(new FileReader("employees.csv"))) {
+            String line;
+            boolean isFirstLine = true;
+            while ((line = reader.readLine()) != null) {
+                if (isFirstLine) { isFirstLine = false; continue; }
+                String[] parts = line.split(",");
+                if (parts.length >= 2 && parts[0].equals(username) && parts[1].equals(password)) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null, "Error reading login file: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+        return false;
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+            boolean authenticated = false;
+            while (!authenticated) {
+                JPanel panel = new JPanel(new GridLayout(2, 2));
+                JTextField userField = new JTextField();
+                JPasswordField passField = new JPasswordField();
+                panel.add(new JLabel("Username:"));
+                panel.add(userField);
+                panel.add(new JLabel("Password:"));
+                panel.add(passField);
+                int result = JOptionPane.showConfirmDialog(null, panel, "Login", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+                if (result == JOptionPane.OK_OPTION) {
+                    String username = userField.getText().trim();
+                    String password = new String(passField.getPassword());
+                    if (authenticate(username, password)) {
+                        authenticated = true;
+                    } else {
+                        JOptionPane.showMessageDialog(null, "Invalid username or password.", "Login Failed", JOptionPane.ERROR_MESSAGE);
+                    }
+                } else {
+                    System.exit(0);
+                }
+            }
             EmployeeManagementSystem app = new EmployeeManagementSystem();
             app.setVisible(true);
         });

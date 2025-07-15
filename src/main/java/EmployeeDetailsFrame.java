@@ -3,14 +3,19 @@ import java.awt.*;
 import java.text.DecimalFormat;
 
 public class EmployeeDetailsFrame extends JFrame {
+    private final EmployeeManagementSystem parentFrame;
     private final Employee employee;
+    private final int employeeIndex;
     private JComboBox<String> monthComboBox;
     private JPanel detailsPanel;
     private JPanel salaryPanel;
     private final DecimalFormat df = new DecimalFormat("#,##0.00");
+    private JTextArea infoTextArea;
 
-    public EmployeeDetailsFrame(Employee employee) {
+    public EmployeeDetailsFrame(EmployeeManagementSystem parentFrame, Employee employee, int employeeIndex) {
+        this.parentFrame = parentFrame;
         this.employee = employee;
+        this.employeeIndex = employeeIndex;
         setTitle("Employee Details - " + employee.getFirstName() + " " + employee.getLastName());
         setSize(600, 800);
         setLocationRelativeTo(null);
@@ -23,10 +28,12 @@ public class EmployeeDetailsFrame extends JFrame {
     private void initializeComponents() {
         setLayout(new BorderLayout());
 
-        // Employee info panel
-        detailsPanel = new JPanel(new GridLayout(0, 2, 10, 5));
-        detailsPanel.setBorder(BorderFactory.createTitledBorder("Employee Information"));
-        addEmployeeDetails();
+        // Employee info textbox
+        infoTextArea = new JTextArea(15, 40);
+        infoTextArea.setEditable(false);
+        infoTextArea.setText(getEmployeeInfoText());
+        JScrollPane infoScroll = new JScrollPane(infoTextArea);
+        infoScroll.setBorder(BorderFactory.createTitledBorder("Employee Information"));
 
         // Month selection & compute button
         JPanel computePanel = new JPanel(new FlowLayout());
@@ -44,10 +51,27 @@ public class EmployeeDetailsFrame extends JFrame {
         salaryPanel = new JPanel(new GridLayout(0, 2, 10, 5));
         salaryPanel.setBorder(BorderFactory.createTitledBorder("Salary Information"));
 
+        // Update and Delete buttons
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JButton updateButton = new JButton("Update");
+        JButton deleteButton = new JButton("Delete");
+        actionPanel.add(updateButton);
+        actionPanel.add(deleteButton);
+
+        updateButton.addActionListener(e -> {
+            new UpdateEmployeeFrame(parentFrame, employee, employeeIndex);
+            dispose();
+        });
+        deleteButton.addActionListener(e -> {
+            parentFrame.deleteEmployeeAtIndex(employeeIndex);
+            dispose();
+        });
+
         // Layout setup
         JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.add(detailsPanel, BorderLayout.NORTH);
+        centerPanel.add(infoScroll, BorderLayout.NORTH);
         centerPanel.add(salaryPanel, BorderLayout.CENTER);
+        centerPanel.add(actionPanel, BorderLayout.SOUTH);
 
         add(new JScrollPane(centerPanel), BorderLayout.CENTER);
         add(computePanel, BorderLayout.NORTH);
@@ -56,63 +80,28 @@ public class EmployeeDetailsFrame extends JFrame {
         computeButton.addActionListener(e -> computeSalary());
     }
 
-    private void addEmployeeDetails() {
-        detailsPanel.add(new JLabel("Employee Number:"));
-        detailsPanel.add(new JLabel(employee.getEmployeeNumber()));
-
-        detailsPanel.add(new JLabel("Last Name:"));
-        detailsPanel.add(new JLabel(employee.getLastName()));
-
-        detailsPanel.add(new JLabel("First Name:"));
-        detailsPanel.add(new JLabel(employee.getFirstName()));
-
-        detailsPanel.add(new JLabel("Birthday:"));
-        detailsPanel.add(new JLabel(employee.getBirthday()));
-
-        detailsPanel.add(new JLabel("Address:"));
-        detailsPanel.add(new JLabel(employee.getAddress()));
-
-        detailsPanel.add(new JLabel("Phone Number:"));
-        detailsPanel.add(new JLabel(employee.getPhoneNumber()));
-
-        detailsPanel.add(new JLabel("SSS Number:"));
-        detailsPanel.add(new JLabel(employee.getSssNumber()));
-
-        detailsPanel.add(new JLabel("PhilHealth Number:"));
-        detailsPanel.add(new JLabel(employee.getPhilHealthNumber()));
-
-        detailsPanel.add(new JLabel("TIN Number:"));
-        detailsPanel.add(new JLabel(employee.getTinNumber()));
-
-        detailsPanel.add(new JLabel("Pag-IBIG Number:"));
-        detailsPanel.add(new JLabel(employee.getPagIbigNumber()));
-
-        detailsPanel.add(new JLabel("Status:"));
-        detailsPanel.add(new JLabel(employee.getStatus()));
-
-        detailsPanel.add(new JLabel("Position:"));
-        detailsPanel.add(new JLabel(employee.getPosition()));
-
-        detailsPanel.add(new JLabel("Immediate Supervisor:"));
-        detailsPanel.add(new JLabel(employee.getImmediateSupervisor()));
-
-        detailsPanel.add(new JLabel("Basic Salary:"));
-        detailsPanel.add(new JLabel("₱" + df.format(employee.getBasicSalary())));
-
-        detailsPanel.add(new JLabel("Rice Subsidy:"));
-        detailsPanel.add(new JLabel("₱" + df.format(employee.getRiceSubsidy())));
-
-        detailsPanel.add(new JLabel("Phone Allowance:"));
-        detailsPanel.add(new JLabel("₱" + df.format(employee.getPhoneAllowance())));
-
-        detailsPanel.add(new JLabel("Clothing Allowance:"));
-        detailsPanel.add(new JLabel("₱" + df.format(employee.getClothingAllowance())));
-
-        detailsPanel.add(new JLabel("Gross Semi-monthly Rate:"));
-        detailsPanel.add(new JLabel("₱" + df.format(employee.getGrossSemiMonthlyRate())));
-
-        detailsPanel.add(new JLabel("Hourly Rate:"));
-        detailsPanel.add(new JLabel("₱" + df.format(employee.getHourlyRate())));
+    private String getEmployeeInfoText() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Employee Number: ").append(employee.getEmployeeNumber()).append("\n");
+        sb.append("Last Name: ").append(employee.getLastName()).append("\n");
+        sb.append("First Name: ").append(employee.getFirstName()).append("\n");
+        sb.append("Birthday: ").append(employee.getBirthday()).append("\n");
+        sb.append("Address: ").append(employee.getAddress()).append("\n");
+        sb.append("Phone Number: ").append(employee.getPhoneNumber()).append("\n");
+        sb.append("SSS Number: ").append(employee.getSssNumber()).append("\n");
+        sb.append("PhilHealth Number: ").append(employee.getPhilHealthNumber()).append("\n");
+        sb.append("TIN Number: ").append(employee.getTinNumber()).append("\n");
+        sb.append("Pag-IBIG Number: ").append(employee.getPagIbigNumber()).append("\n");
+        sb.append("Status: ").append(employee.getStatus()).append("\n");
+        sb.append("Position: ").append(employee.getPosition()).append("\n");
+        sb.append("Immediate Supervisor: ").append(employee.getImmediateSupervisor()).append("\n");
+        sb.append("Basic Salary: ₱").append(df.format(employee.getBasicSalary())).append("\n");
+        sb.append("Rice Subsidy: ₱").append(df.format(employee.getRiceSubsidy())).append("\n");
+        sb.append("Phone Allowance: ₱").append(df.format(employee.getPhoneAllowance())).append("\n");
+        sb.append("Clothing Allowance: ₱").append(df.format(employee.getClothingAllowance())).append("\n");
+        sb.append("Gross Semi-monthly Rate: ₱").append(df.format(employee.getGrossSemiMonthlyRate())).append("\n");
+        sb.append("Hourly Rate: ₱").append(df.format(employee.getHourlyRate())).append("\n");
+        return sb.toString();
     }
 
     private void computeSalary() {
