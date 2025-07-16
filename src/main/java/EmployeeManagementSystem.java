@@ -20,7 +20,7 @@ public class EmployeeManagementSystem extends JFrame {
     private JButton newButton;
 
     public EmployeeManagementSystem() {
-        super("Employee Management System");
+        super("MotorPH Employee Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(800, 600);
         setLocationRelativeTo(null);
@@ -225,14 +225,18 @@ public class EmployeeManagementSystem extends JFrame {
         SwingUtilities.invokeLater(() -> {
             boolean authenticated = false;
             while (!authenticated) {
-                JPanel panel = new JPanel(new GridLayout(2, 2));
+                JPanel panel = new JPanel(new GridLayout(3, 2));
+                JLabel titleLabel = new JLabel("MotorPH Employee Management System", SwingConstants.CENTER);
+                titleLabel.setFont(new Font("Arial", Font.BOLD, 16));
+                panel.add(titleLabel);
+                panel.add(new JLabel("")); // Empty cell for spacing
                 JTextField userField = new JTextField();
                 JPasswordField passField = new JPasswordField();
                 panel.add(new JLabel("Username:"));
                 panel.add(userField);
                 panel.add(new JLabel("Password:"));
                 panel.add(passField);
-                int result = JOptionPane.showConfirmDialog(null, panel, "Login", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+                int result = JOptionPane.showConfirmDialog(null, panel, "MotorPH Login", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
                 if (result == JOptionPane.OK_OPTION) {
                     String username = userField.getText().trim();
                     String password = new String(passField.getPassword());

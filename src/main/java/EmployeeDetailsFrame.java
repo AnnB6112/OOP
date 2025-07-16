@@ -16,7 +16,7 @@ public class EmployeeDetailsFrame extends JFrame {
         this.parentFrame = parentFrame;
         this.employee = employee;
         this.employeeIndex = employeeIndex;
-        setTitle("Employee Details - " + employee.getFirstName() + " " + employee.getLastName());
+        setTitle("MotorPH - Employee Details - " + employee.getFirstName() + " " + employee.getLastName());
         setSize(600, 800);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
