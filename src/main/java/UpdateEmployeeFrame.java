@@ -16,7 +16,7 @@ public class UpdateEmployeeFrame extends JFrame {
         this.employee = employee;
         this.employeeIndex = index;
 
-        setTitle("Update Employee - " + employee.getFirstName() + " " + employee.getLastName());
+        setTitle("MotorPH - Update Employee - " + employee.getFirstName() + " " + employee.getLastName());
         setSize(500, 800);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);

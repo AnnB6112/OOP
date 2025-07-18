@@ -10,7 +10,7 @@ public class NewEmployeeFrame extends JFrame {
 
     public NewEmployeeFrame(EmployeeManagementSystem parent) {
         this.parentFrame = parent;
-        setTitle("Add New Employee");
+        setTitle("MotorPH - Add New Employee");
         setSize(500, 800);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
