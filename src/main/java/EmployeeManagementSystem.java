@@ -18,6 +18,7 @@ public class EmployeeManagementSystem extends JFrame {
     private JButton updateButton;
     private JButton deleteButton;
     private JButton newButton;
+    private JTextField searchTextField;
 
     public EmployeeManagementSystem() {
         super("MotorPH Employee Management System");
@@ -58,9 +59,27 @@ public class EmployeeManagementSystem extends JFrame {
     }
 
     private void initializeUI() {
+        // Create main panel with BorderLayout
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        
+        // Create search panel at the top
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JLabel searchLabel = new JLabel("Search: ");
+        searchTextField = new JTextField(20);
+        JButton searchButton = new JButton("Search");
+        
+        searchPanel.add(searchLabel);
+        searchPanel.add(searchTextField);
+        searchPanel.add(searchButton);
+        
+        // Add search panel to main panel
+        mainPanel.add(searchPanel, BorderLayout.NORTH);
+        
+        // Add table to center
         JScrollPane scrollPane = new JScrollPane(employeeTable);
-        add(scrollPane, BorderLayout.CENTER);
+        mainPanel.add(scrollPane, BorderLayout.CENTER);
 
+        // Create button panel at the bottom
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
         viewButton = new JButton("View Employee");
         newButton = new JButton("New Employee");
@@ -70,10 +89,15 @@ public class EmployeeManagementSystem extends JFrame {
         buttonPanel.add(viewButton);
         buttonPanel.add(newButton);
 
-        add(buttonPanel, BorderLayout.SOUTH);
+        mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+        
+        // Add main panel to frame
+        add(mainPanel);
 
+        // Add action listeners
         viewButton.addActionListener(e -> viewEmployee());
         newButton.addActionListener(e -> new NewEmployeeFrame(this));
+        searchButton.addActionListener(e -> searchEmployees());
 
         employeeTable.getSelectionModel().addListSelectionListener(e -> {
             boolean selected = employeeTable.getSelectedRow() != -1;
@@ -164,6 +188,10 @@ public class EmployeeManagementSystem extends JFrame {
         }
     }
 
+    public List<Employee> getEmployees() {
+        return employees;
+    }
+
     private void refreshTable() {
         tableModel.setRowCount(0);
         for (Employee emp : employees) {
@@ -197,6 +225,27 @@ public class EmployeeManagementSystem extends JFrame {
         int row = employeeTable.getSelectedRow();
         if (row != -1) {
             new UpdateEmployeeFrame(this, employees.get(row), row);
+        }
+    }
+
+    private void searchEmployees() {
+        String searchTerm = searchTextField.getText().trim().toLowerCase();
+        if (searchTerm.isEmpty()) {
+            refreshTable();
+            return;
+        }
+        
+        tableModel.setRowCount(0);
+        for (Employee emp : employees) {
+            if (emp.getEmployeeNumber().toLowerCase().contains(searchTerm) ||
+                emp.getFirstName().toLowerCase().contains(searchTerm) ||
+                emp.getLastName().toLowerCase().contains(searchTerm) ||
+                emp.getSssNumber().toLowerCase().contains(searchTerm) ||
+                emp.getPhilHealthNumber().toLowerCase().contains(searchTerm) ||
+                emp.getTinNumber().toLowerCase().contains(searchTerm) ||
+                emp.getPagIbigNumber().toLowerCase().contains(searchTerm)) {
+                addEmployeeToTable(emp);
+            }
         }
     }
 

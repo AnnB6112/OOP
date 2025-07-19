@@ -1,162 +1,343 @@
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class EmployeeDetailsFrame extends JFrame {
-    private final EmployeeManagementSystem parentFrame;
-    private final Employee employee;
-    private final int employeeIndex;
-    private JComboBox<String> monthComboBox;
-    private JPanel detailsPanel;
-    private JPanel salaryPanel;
-    private final DecimalFormat df = new DecimalFormat("#,##0.00");
-    private JTextArea infoTextArea;
+    private JTable employeeTable;
+    private DefaultTableModel tableModel;
+    private JTextField firstNameField;
+    private JTextField lastNameField;
+    private JTextField birthdayField;
+    private JTextField employeeNumberField;
+    private JTextField sssNumberField;
+    private JTextField philHealthField;
+    private JTextField tinField;
+    private JTextField pagIbigField;
+    private JTextField addressField;
+    private JTextField phoneField;
+    private JTextField positionField;
+    private JTextField statusField;
+    private JButton updateButton;
+    private JButton deleteButton;
+    private Employee employee;
+    private int employeeIndex;
+    private EmployeeManagementSystem parentFrame;
+    private java.util.List<Employee> allEmployees;
 
-    public EmployeeDetailsFrame(EmployeeManagementSystem parentFrame, Employee employee, int employeeIndex) {
-        this.parentFrame = parentFrame;
-        this.employee = employee;
-        this.employeeIndex = employeeIndex;
-        setTitle("MotorPH - Employee Details - " + employee.getFirstName() + " " + employee.getLastName());
-        setSize(600, 800);
-        setLocationRelativeTo(null);
+    public EmployeeDetailsFrame(EmployeeManagementSystem parent, Employee emp, int index) {
+        this.parentFrame = parent;
+        this.employee = emp;
+        this.employeeIndex = index;
+        this.allEmployees = parent.getEmployees(); // Get all employees from parent
+        
+        setTitle("Employee Details");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setSize(1000, 600);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
 
         initializeComponents();
+        loadEmployeeData();
+        
         setVisible(true);
     }
 
     private void initializeComponents() {
-        setLayout(new BorderLayout());
+        // Create main panel with split layout
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+        splitPane.setDividerLocation(500);
+        splitPane.setDividerSize(5);
 
-        // Employee info textbox
-        infoTextArea = new JTextArea(15, 40);
-        infoTextArea.setEditable(false);
-        infoTextArea.setText(getEmployeeInfoText());
-        JScrollPane infoScroll = new JScrollPane(infoTextArea);
-        infoScroll.setBorder(BorderFactory.createTitledBorder("Employee Information"));
+        // Left panel - Table
+        JPanel leftPanel = createTablePanel();
+        splitPane.setLeftComponent(leftPanel);
 
-        // Month selection & compute button
-        JPanel computePanel = new JPanel(new FlowLayout());
-        String[] months = {
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
+        // Right panel - Form
+        JPanel rightPanel = createFormPanel();
+        splitPane.setRightComponent(rightPanel);
+
+        add(splitPane, BorderLayout.CENTER);
+    }
+
+    private JPanel createTablePanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBorder(BorderFactory.createTitledBorder("Employee Records"));
+
+        // Create table with employee data columns
+        String[] columnNames = {
+            "Employee Number", "Last Name", "First Name", "SSS Number",
+            "PhilHealth Number", "TIN", "Pag-IBIG Number"
         };
-        monthComboBox = new JComboBox<>(months);
-        JButton computeButton = new JButton("Compute Salary");
-        computePanel.add(new JLabel("Select Month: "));
-        computePanel.add(monthComboBox);
-        computePanel.add(computeButton);
+        tableModel = new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
 
-        // Salary breakdown panel
-        salaryPanel = new JPanel(new GridLayout(0, 2, 10, 5));
-        salaryPanel.setBorder(BorderFactory.createTitledBorder("Salary Information"));
+        employeeTable = new JTable(tableModel);
+        employeeTable.setFillsViewportHeight(true);
+        employeeTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        // Update and Delete buttons
+        // Add employee data
+        addEmployeeData();
+
+        // Add selection listener to update form when table row is selected
+        employeeTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                int selectedRow = employeeTable.getSelectedRow();
+                if (selectedRow != -1) {
+                    loadEmployeeDataFromTable(selectedRow);
+                }
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(employeeTable);
+        panel.add(scrollPane, BorderLayout.CENTER);
+
+        // Add action buttons
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        JButton updateButton = new JButton("Update");
-        JButton deleteButton = new JButton("Delete");
+        updateButton = new JButton("Update");
+        updateButton.setBackground(new Color(128, 0, 128));
+        updateButton.setForeground(Color.WHITE);
+        updateButton.setBorder(BorderFactory.createDashedBorder(Color.WHITE));
+
+        deleteButton = new JButton("Delete Record");
+        deleteButton.setBackground(Color.RED);
+        deleteButton.setForeground(Color.WHITE);
+
+        JButton computeSalaryButton = new JButton("Compute Salary");
+        computeSalaryButton.setBackground(new Color(0, 128, 0));
+        computeSalaryButton.setForeground(Color.WHITE);
+
         actionPanel.add(updateButton);
         actionPanel.add(deleteButton);
+        actionPanel.add(computeSalaryButton);
+        panel.add(actionPanel, BorderLayout.SOUTH);
 
-        updateButton.addActionListener(e -> {
-            new UpdateEmployeeFrame(parentFrame, employee, employeeIndex);
-            dispose();
-        });
-        deleteButton.addActionListener(e -> {
+        // Add action listeners
+        updateButton.addActionListener(e -> updateEmployee());
+        deleteButton.addActionListener(e -> deleteEmployee());
+        computeSalaryButton.addActionListener(e -> openSalaryComputation());
+
+        return panel;
+    }
+
+    private JPanel createFormPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.LIGHT_GRAY);
+        panel.setBorder(BorderFactory.createTitledBorder("Employee Information"));
+
+        // Create form panel
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setBackground(Color.LIGHT_GRAY);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        // Employee Number
+        gbc.gridx = 0; gbc.gridy = 0;
+        formPanel.add(new JLabel("Employee Number:"), gbc);
+        gbc.gridx = 1;
+        employeeNumberField = new JTextField(20);
+        employeeNumberField.setEditable(false);
+        formPanel.add(employeeNumberField, gbc);
+
+        // First Name
+        gbc.gridx = 0; gbc.gridy = 1;
+        formPanel.add(new JLabel("First name:"), gbc);
+        gbc.gridx = 1;
+        firstNameField = new JTextField(20);
+        formPanel.add(firstNameField, gbc);
+
+
+
+        // Last Name
+        gbc.gridx = 0; gbc.gridy = 2;
+        formPanel.add(new JLabel("Last name:"), gbc);
+        gbc.gridx = 1;
+        lastNameField = new JTextField(20);
+        formPanel.add(lastNameField, gbc);
+
+        // Birthday
+        gbc.gridx = 0; gbc.gridy = 3;
+        formPanel.add(new JLabel("Birthday:"), gbc);
+        gbc.gridx = 1;
+        birthdayField = new JTextField(20);
+        formPanel.add(birthdayField, gbc);
+
+        // Address
+        gbc.gridx = 0; gbc.gridy = 4;
+        formPanel.add(new JLabel("Address:"), gbc);
+        gbc.gridx = 1;
+        addressField = new JTextField(20);
+        formPanel.add(addressField, gbc);
+
+        // Phone Number
+        gbc.gridx = 0; gbc.gridy = 5;
+        formPanel.add(new JLabel("Phone Number:"), gbc);
+        gbc.gridx = 1;
+        phoneField = new JTextField(20);
+        formPanel.add(phoneField, gbc);
+
+        // Position
+        gbc.gridx = 0; gbc.gridy = 6;
+        formPanel.add(new JLabel("Position:"), gbc);
+        gbc.gridx = 1;
+        positionField = new JTextField(20);
+        formPanel.add(positionField, gbc);
+
+        // Status
+        gbc.gridx = 0; gbc.gridy = 7;
+        formPanel.add(new JLabel("Status:"), gbc);
+        gbc.gridx = 1;
+        statusField = new JTextField(20);
+        formPanel.add(statusField, gbc);
+
+        // SSS Number
+        gbc.gridx = 0; gbc.gridy = 8;
+        formPanel.add(new JLabel("SSS Number:"), gbc);
+        gbc.gridx = 1;
+        sssNumberField = new JTextField(20);
+        formPanel.add(sssNumberField, gbc);
+
+        // PhilHealth Number
+        gbc.gridx = 0; gbc.gridy = 9;
+        formPanel.add(new JLabel("PhilHealth Number:"), gbc);
+        gbc.gridx = 1;
+        philHealthField = new JTextField(20);
+        formPanel.add(philHealthField, gbc);
+
+        // TIN Number
+        gbc.gridx = 0; gbc.gridy = 10;
+        formPanel.add(new JLabel("TIN Number:"), gbc);
+        gbc.gridx = 1;
+        tinField = new JTextField(20);
+        formPanel.add(tinField, gbc);
+
+        // Pag-IBIG Number
+        gbc.gridx = 0; gbc.gridy = 11;
+        formPanel.add(new JLabel("Pag-IBIG Number:"), gbc);
+        gbc.gridx = 1;
+        pagIbigField = new JTextField(20);
+        formPanel.add(pagIbigField, gbc);
+
+        panel.add(formPanel, BorderLayout.CENTER);
+
+        return panel;
+    }
+
+    private void addEmployeeData() {
+        // Add all employees to the table
+        if (allEmployees != null) {
+            for (Employee emp : allEmployees) {
+                tableModel.addRow(new Object[]{
+                    emp.getEmployeeNumber(),
+                    emp.getLastName(),
+                    emp.getFirstName(),
+                    emp.getSssNumber(),
+                    emp.getPhilHealthNumber(),
+                    emp.getTinNumber(),
+                    emp.getPagIbigNumber()
+                });
+            }
+        }
+    }
+
+    private void loadEmployeeData() {
+        // Load current employee data into form fields
+        employeeNumberField.setText(employee.getEmployeeNumber());
+        firstNameField.setText(employee.getFirstName());
+        lastNameField.setText(employee.getLastName());
+        birthdayField.setText(employee.getBirthday());
+        addressField.setText(employee.getAddress());
+        phoneField.setText(employee.getPhoneNumber());
+        positionField.setText(employee.getPosition());
+        statusField.setText(employee.getStatus());
+        sssNumberField.setText(employee.getSssNumber());
+        philHealthField.setText(employee.getPhilHealthNumber());
+        tinField.setText(employee.getTinNumber());
+        pagIbigField.setText(employee.getPagIbigNumber());
+    }
+
+    private void loadEmployeeDataFromTable(int rowIndex) {
+        if (rowIndex >= 0 && rowIndex < allEmployees.size()) {
+            Employee selectedEmployee = allEmployees.get(rowIndex);
+            employeeNumberField.setText(selectedEmployee.getEmployeeNumber());
+            firstNameField.setText(selectedEmployee.getFirstName());
+            lastNameField.setText(selectedEmployee.getLastName());
+            birthdayField.setText(selectedEmployee.getBirthday());
+            addressField.setText(selectedEmployee.getAddress());
+            phoneField.setText(selectedEmployee.getPhoneNumber());
+            positionField.setText(selectedEmployee.getPosition());
+            statusField.setText(selectedEmployee.getStatus());
+            sssNumberField.setText(selectedEmployee.getSssNumber());
+            philHealthField.setText(selectedEmployee.getPhilHealthNumber());
+            tinField.setText(selectedEmployee.getTinNumber());
+            pagIbigField.setText(selectedEmployee.getPagIbigNumber());
+            
+            // Update the current employee reference
+            this.employee = selectedEmployee;
+            this.employeeIndex = rowIndex;
+        }
+    }
+
+    private void openSalaryComputation() {
+        new SalaryComputationFrame(employee);
+    }
+
+    private void updateEmployee() {
+        try {
+            // Create a new Employee object with updated data from form fields
+            Employee updatedEmployee = new Employee(
+                employeeNumberField.getText(),
+                lastNameField.getText(),
+                firstNameField.getText(),
+                birthdayField.getText(),
+                addressField.getText(),
+                phoneField.getText(),
+                sssNumberField.getText(),
+                philHealthField.getText(),
+                tinField.getText(),
+                pagIbigField.getText(),
+                statusField.getText(),
+                positionField.getText(),
+                employee.getImmediateSupervisor(), // Keep existing supervisor
+                employee.getBasicSalary(), // Keep existing salary
+                employee.getRiceSubsidy(), // Keep existing subsidy
+                employee.getPhoneAllowance(), // Keep existing allowance
+                employee.getClothingAllowance(), // Keep existing allowance
+                employee.getGrossSemiMonthlyRate(), // Keep existing rate
+                employee.getHourlyRate() // Keep existing rate
+            );
+            
+            // Update in parent frame
+            parentFrame.updateEmployeeInList(updatedEmployee, employeeIndex);
+            
+            // Update the current employee reference
+            this.employee = updatedEmployee;
+            
+            JOptionPane.showMessageDialog(this, "Employee updated successfully!", 
+                                        "Update Success", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error updating employee: " + e.getMessage(), 
+                                        "Update Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void deleteEmployee() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Are you sure you want to delete this employee?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION);
+
+        if (confirm == JOptionPane.YES_OPTION) {
             parentFrame.deleteEmployeeAtIndex(employeeIndex);
             dispose();
-        });
-
-        // Layout setup
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.add(infoScroll, BorderLayout.NORTH);
-        centerPanel.add(salaryPanel, BorderLayout.CENTER);
-        centerPanel.add(actionPanel, BorderLayout.SOUTH);
-
-        add(new JScrollPane(centerPanel), BorderLayout.CENTER);
-        add(computePanel, BorderLayout.NORTH);
-
-        // Button listener
-        computeButton.addActionListener(e -> computeSalary());
+        }
     }
 
-    private String getEmployeeInfoText() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Employee Number: ").append(employee.getEmployeeNumber()).append("\n");
-        sb.append("Last Name: ").append(employee.getLastName()).append("\n");
-        sb.append("First Name: ").append(employee.getFirstName()).append("\n");
-        sb.append("Birthday: ").append(employee.getBirthday()).append("\n");
-        sb.append("Address: ").append(employee.getAddress()).append("\n");
-        sb.append("Phone Number: ").append(employee.getPhoneNumber()).append("\n");
-        sb.append("SSS Number: ").append(employee.getSssNumber()).append("\n");
-        sb.append("PhilHealth Number: ").append(employee.getPhilHealthNumber()).append("\n");
-        sb.append("TIN Number: ").append(employee.getTinNumber()).append("\n");
-        sb.append("Pag-IBIG Number: ").append(employee.getPagIbigNumber()).append("\n");
-        sb.append("Status: ").append(employee.getStatus()).append("\n");
-        sb.append("Position: ").append(employee.getPosition()).append("\n");
-        sb.append("Immediate Supervisor: ").append(employee.getImmediateSupervisor()).append("\n");
-        sb.append("Basic Salary: ₱").append(df.format(employee.getBasicSalary())).append("\n");
-        sb.append("Rice Subsidy: ₱").append(df.format(employee.getRiceSubsidy())).append("\n");
-        sb.append("Phone Allowance: ₱").append(df.format(employee.getPhoneAllowance())).append("\n");
-        sb.append("Clothing Allowance: ₱").append(df.format(employee.getClothingAllowance())).append("\n");
-        sb.append("Gross Semi-monthly Rate: ₱").append(df.format(employee.getGrossSemiMonthlyRate())).append("\n");
-        sb.append("Hourly Rate: ₱").append(df.format(employee.getHourlyRate())).append("\n");
-        return sb.toString();
-    }
 
-    private void computeSalary() {
-        double basicSalary = employee.getBasicSalary();
-
-        // Deductions
-        double sss = calculateSSS(basicSalary);
-        double philHealth = calculatePhilHealth(basicSalary);
-        double pagIbig = calculatePagIbig(basicSalary);
-        double withholdingTax = calculateWithholdingTax(basicSalary);
-        double totalDeductions = sss + philHealth + pagIbig + withholdingTax;
-        double netSalary = basicSalary - totalDeductions;
-
-        // Salary details update
-        salaryPanel.removeAll();
-        salaryPanel.add(new JLabel("Month:"));
-        salaryPanel.add(new JLabel(monthComboBox.getSelectedItem().toString()));
-        salaryPanel.add(new JLabel("Basic Salary:"));
-        salaryPanel.add(new JLabel("₱" + df.format(basicSalary)));
-        salaryPanel.add(new JLabel("SSS Contribution:"));
-        salaryPanel.add(new JLabel("₱" + df.format(sss)));
-        salaryPanel.add(new JLabel("PhilHealth Contribution:"));
-        salaryPanel.add(new JLabel("₱" + df.format(philHealth)));
-        salaryPanel.add(new JLabel("Pag-IBIG Contribution:"));
-        salaryPanel.add(new JLabel("₱" + df.format(pagIbig)));
-        salaryPanel.add(new JLabel("Withholding Tax:"));
-        salaryPanel.add(new JLabel("₱" + df.format(withholdingTax)));
-        salaryPanel.add(new JLabel("Total Deductions:"));
-        salaryPanel.add(new JLabel("₱" + df.format(totalDeductions)));
-        salaryPanel.add(new JLabel("Net Salary:"));
-        salaryPanel.add(new JLabel("₱" + df.format(netSalary)));
-
-        salaryPanel.revalidate();
-        salaryPanel.repaint();
-    }
-
-    // Sample deduction formulas
-    private double calculateSSS(double salary) {
-        return salary * 0.045;
-    }
-
-    private double calculatePhilHealth(double salary) {
-        return salary * 0.03;
-    }
-
-    private double calculatePagIbig(double salary) {
-        return Math.min(salary * 0.02, 100);
-    }
-
-    private double calculateWithholdingTax(double salary) {
-        if (salary <= 20833) return 0;
-        else if (salary <= 33333) return (salary - 20833) * 0.20;
-        else if (salary <= 66667) return 2500 + (salary - 33333) * 0.25;
-        else if (salary <= 166667) return 10833 + (salary - 66667) * 0.30;
-        else if (salary <= 666667) return 40833.33 + (salary - 166667) * 0.32;
-        else return 200833.33 + (salary - 666667) * 0.35;
-    }
 }
